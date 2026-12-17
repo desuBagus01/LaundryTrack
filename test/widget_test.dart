@@ -1,30 +1,84 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:laundry_track/config/supabase_config.dart';
 import 'package:laundry_track/main.dart';
+import 'package:laundry_track/providers/connectivity_provider.dart';
+import 'package:laundry_track/widgets/empty_state_widget.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('LaundryTrackApp menampilkan fondasi T01 dan banner offline reaktif', (
+    WidgetTester tester,
+  ) async {
+    final controller = StreamController<List<ConnectivityResult>>();
+    addTearDown(controller.close);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final connectivityProvider = ConnectivityProvider(
+      autoInitialize: false,
+      checkConnectivity: () async => const <ConnectivityResult>[
+        ConnectivityResult.none,
+      ],
+      onConnectivityChanged: () => controller.stream,
+    );
+    await connectivityProvider.initialize();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpWidget(
+      LaundryTrackApp(
+        supabaseInitialized: false,
+        connectivityProvider: connectivityProvider,
+      ),
+    );
+
+    expect(find.text('LaundryTrack'), findsOneWidget);
+    expect(find.text('Fondasi LaundryTrack Siap'), findsOneWidget);
+    expect(
+      find.text(
+        'Perangkat tidak terhubung ke jaringan. Periksa Wi-Fi atau data seluler Anda.',
+      ),
+      findsOneWidget,
+    );
+
+    controller.add(const <ConnectivityResult>[ConnectivityResult.wifi]);
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(
+      find.text(
+        'Perangkat tidak terhubung ke jaringan. Periksa Wi-Fi atau data seluler Anda.',
+      ),
+      findsNothing,
+    );
+  });
+
+  test('SupabaseConfig.validate melempar StateError saat dart-define kosong', () {
+    if (!SupabaseConfig.isConfigured) {
+      expect(() => SupabaseConfig.validate(), throwsStateError);
+    }
+  });
+
+  testWidgets('EmptyStateWidget merender ikon, judul, deskripsi, dan tombol aksi', (
+    WidgetTester tester,
+  ) async {
+    var tapped = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EmptyStateWidget(
+            icon: Icons.inbox_outlined,
+            title: 'Data Kosong',
+            description: 'Belum ada data tersedia.',
+            actionLabel: 'Muat Ulang',
+            onAction: () => tapped = true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Data Kosong'), findsOneWidget);
+    expect(find.text('Belum ada data tersedia.'), findsOneWidget);
+    await tester.tap(find.text('Muat Ulang'));
+    expect(tapped, isTrue);
   });
 }
