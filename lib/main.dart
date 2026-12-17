@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:laundry_track/config/supabase_config.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/connectivity_provider.dart';
+import 'package:laundry_track/providers/service_provider.dart';
 import 'package:laundry_track/repositories/auth_repository.dart';
 import 'package:laundry_track/repositories/profile_repository.dart';
+import 'package:laundry_track/repositories/service_repository.dart';
 import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:provider/provider.dart';
@@ -44,12 +46,14 @@ class LaundryTrackApp extends StatefulWidget {
     this.initializationError,
     this.connectivityProvider,
     this.authProvider,
+    this.serviceProvider,
   });
 
   final bool supabaseInitialized;
   final String? initializationError;
   final ConnectivityProvider? connectivityProvider;
   final AuthProvider? authProvider;
+  final ServiceProvider? serviceProvider;
 
   @override
   State<LaundryTrackApp> createState() => _LaundryTrackAppState();
@@ -128,6 +132,16 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
             create: (_) => ConnectivityProvider(),
           ),
         ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
+        if (widget.serviceProvider != null)
+          ChangeNotifierProvider<ServiceProvider>.value(
+            value: widget.serviceProvider!,
+          )
+        else
+          ChangeNotifierProvider<ServiceProvider>(
+            create: (_) => ServiceProvider(
+              serviceRepository: SupabaseServiceRepository(),
+            ),
+          ),
       ],
       child: MaterialApp(
         title: 'LaundryTrack',

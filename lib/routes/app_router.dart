@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:laundry_track/models/user_profile.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
+import 'package:laundry_track/screens/admin/admin_services_screen.dart';
 import 'package:laundry_track/screens/auth/login_screen.dart';
 import 'package:laundry_track/screens/auth/register_screen.dart';
 import 'package:laundry_track/screens/auth/splash_screen.dart';
 import 'package:laundry_track/screens/common/about_screen.dart';
+import 'package:laundry_track/screens/customer/customer_home_screen.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
@@ -183,12 +185,7 @@ class AppRouter {
       case AppRoutes.customerHome:
         return MaterialPageRoute<void>(
           settings: effectiveSettings,
-          builder: (_) => const _RoleHomePlaceholderScreen(
-            expectedRole: UserRole.customer,
-            title: 'Beranda Customer',
-            placeholderDescription:
-                'Katalog layanan dan fitur pemesanan laundry akan diintegrasikan pada T04 dan T13.',
-          ),
+          builder: (_) => const CustomerHomeScreen(),
         );
       case AppRoutes.petugasOrders:
         return MaterialPageRoute<void>(
@@ -209,6 +206,11 @@ class AppRouter {
             placeholderDescription:
                 'Pengelolaan layanan, akun pengguna, dan rekapitulasi transaksi akan diintegrasikan pada T04, T06, dan T08.',
           ),
+        );
+      case AppRoutes.adminServices:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const AdminServicesScreen(),
         );
       default:
         if (_isPlannedRoute(resolved)) {
