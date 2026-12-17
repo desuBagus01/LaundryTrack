@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:laundry_track/config/supabase_config.dart';
-import 'package:laundry_track/providers/connectivity_provider.dart';
+import 'package:laundry_track/models/user_profile.dart';
+import 'package:laundry_track/providers/auth_provider.dart';
+import 'package:laundry_track/screens/auth/login_screen.dart';
+import 'package:laundry_track/screens/auth/register_screen.dart';
+import 'package:laundry_track/screens/auth/splash_screen.dart';
+import 'package:laundry_track/screens/common/about_screen.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
@@ -15,14 +19,17 @@ class AppRoutes {
   static const String register = '/register';
   static const String about = '/about';
 
+  static const String customerRoot = '/customer';
   static const String customerHome = '/customer/home';
   static const String customerOrderCreate = '/customer/order/create';
   static const String customerOrders = '/customer/orders';
   static const String customerOrderDetailPrefix = '/customer/orders/';
 
+  static const String petugasRoot = '/petugas';
   static const String petugasOrders = '/petugas/orders';
   static const String petugasOrderDetailPrefix = '/petugas/orders/';
 
+  static const String adminRoot = '/admin';
   static const String adminDashboard = '/admin/dashboard';
   static const String adminUsers = '/admin/users';
   static const String adminServices = '/admin/services';
@@ -33,25 +40,49 @@ class AppRoutes {
 
   static String petugasOrderDetail(String orderId) =>
       '$petugasOrderDetailPrefix$orderId';
+
+  /// Mengembalikan route beranda utama untuk masing-masing role.
+  static String homeForRole(UserRole role) {
+    switch (role) {
+      case UserRole.customer:
+        return customerHome;
+      case UserRole.petugas:
+        return petugasOrders;
+      case UserRole.admin:
+        return adminDashboard;
+    }
+  }
+
+  /// Menormalisasi alias prefix role ke route beranda resmi.
+  static String normalize(String routeName) {
+    switch (routeName) {
+      case customerRoot:
+        return customerHome;
+      case petugasRoot:
+        return petugasOrders;
+      case adminRoot:
+        return adminDashboard;
+      default:
+        return routeName;
+    }
+  }
 }
 
-/// Konfigurasi routing dasar aplikasi untuk fondasi T01.
-///
-/// Halaman fitur bisnis per role (Auth, Customer, Petugas, Admin) akan
-/// dihubungkan secara bertahap mulai T02 dan task berikutnya.
+/// Konfigurasi routing aplikasi LaundryTrack beserta Route Guard berbasis role.
 class AppRouter {
   const AppRouter({
-    required this.supabaseInitialized,
-    this.initializationError,
+    required this.authProvider,
   });
 
-  final bool supabaseInitialized;
-  final String? initializationError;
+  final AuthProvider authProvider;
 
-  static const Set<String> _plannedStaticRoutes = <String>{
+  static const Set<String> _publicRoutes = <String>{
     AppRoutes.login,
     AppRoutes.register,
     AppRoutes.about,
+  };
+
+  static const Set<String> _plannedRoleRoutes = <String>{
     AppRoutes.customerHome,
     AppRoutes.customerOrderCreate,
     AppRoutes.customerOrders,
@@ -62,34 +93,139 @@ class AppRouter {
     AppRoutes.adminOrders,
   };
 
+  /// Menentukan route tujuan yang sah berdasarkan status autentikasi dan role
+  /// pengguna saat ini untuk mencegah akses lintas-role maupun redirect loop.
+  static String resolveGuardedRoute({
+    required String requestedRoute,
+    required AuthProvider auth,
+  }) {
+    final normalized = AppRoutes.normalize(requestedRoute);
+
+    if (normalized == AppRoutes.splash) {
+      return AppRoutes.splash;
+    }
+
+    if (auth.status == AuthStatus.initial || auth.status == AuthStatus.loading) {
+      if (_publicRoutes.contains(normalized)) {
+        return normalized;
+      }
+      return AppRoutes.splash;
+    }
+
+    if (!auth.isAuthenticated) {
+      if (_publicRoutes.contains(normalized)) {
+        return normalized;
+      }
+      return AppRoutes.login;
+    }
+
+    final role = auth.currentRole!;
+    if (normalized == AppRoutes.about) {
+      return AppRoutes.about;
+    }
+
+    if (normalized == AppRoutes.login || normalized == AppRoutes.register) {
+      return AppRoutes.homeForRole(role);
+    }
+
+    if (isRouteAllowedForRole(normalized, role)) {
+      return normalized;
+    }
+
+    return AppRoutes.homeForRole(role);
+  }
+
+  /// Memeriksa apakah [routeName] termasuk dalam grup route milik [role].
+  static bool isRouteAllowedForRole(String routeName, UserRole role) {
+    final normalized = AppRoutes.normalize(routeName);
+    switch (role) {
+      case UserRole.customer:
+        return normalized.startsWith('${AppRoutes.customerRoot}/');
+      case UserRole.petugas:
+        return normalized.startsWith('${AppRoutes.petugasRoot}/');
+      case UserRole.admin:
+        return normalized.startsWith('${AppRoutes.adminRoot}/');
+    }
+  }
+
   Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    final routeName = settings.name ?? AppRoutes.splash;
-
-    if (routeName == AppRoutes.splash) {
-      return MaterialPageRoute<void>(
-        settings: settings,
-        builder: (_) => _FoundationShellScreen(
-          supabaseInitialized: supabaseInitialized,
-          initializationError: initializationError,
-        ),
-      );
-    }
-
-    if (_isPlannedRoute(routeName)) {
-      return MaterialPageRoute<void>(
-        settings: settings,
-        builder: (_) => _RoutePlaceholderScreen(routeName: routeName),
-      );
-    }
-
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (_) => _UnknownRouteScreen(routeName: routeName),
+    final requested = settings.name ?? AppRoutes.splash;
+    final resolved = resolveGuardedRoute(
+      requestedRoute: requested,
+      auth: authProvider,
     );
+
+    final effectiveSettings = resolved == requested
+        ? settings
+        : RouteSettings(name: resolved, arguments: settings.arguments);
+
+    switch (resolved) {
+      case AppRoutes.splash:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const SplashScreen(),
+        );
+      case AppRoutes.login:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const LoginScreen(),
+        );
+      case AppRoutes.register:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const RegisterScreen(),
+        );
+      case AppRoutes.about:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const AboutScreen(),
+        );
+      case AppRoutes.customerHome:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const _RoleHomePlaceholderScreen(
+            expectedRole: UserRole.customer,
+            title: 'Beranda Customer',
+            placeholderDescription:
+                'Katalog layanan dan fitur pemesanan laundry akan diintegrasikan pada T04 dan T13.',
+          ),
+        );
+      case AppRoutes.petugasOrders:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const _RoleHomePlaceholderScreen(
+            expectedRole: UserRole.petugas,
+            title: 'Antrian Petugas Laundry',
+            placeholderDescription:
+                'Daftar pesanan masuk, proses laundry, dan konfirmasi pembayaran akan diintegrasikan pada T09 dan T10.',
+          ),
+        );
+      case AppRoutes.adminDashboard:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const _RoleHomePlaceholderScreen(
+            expectedRole: UserRole.admin,
+            title: 'Dashboard Admin',
+            placeholderDescription:
+                'Pengelolaan layanan, akun pengguna, dan rekapitulasi transaksi akan diintegrasikan pada T04, T06, dan T08.',
+          ),
+        );
+      default:
+        if (_isPlannedRoute(resolved)) {
+          return MaterialPageRoute<void>(
+            settings: effectiveSettings,
+            builder: (_) => _RoutePlaceholderScreen(routeName: resolved),
+          );
+        }
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => _UnknownRouteScreen(routeName: resolved),
+        );
+    }
   }
 
   bool _isPlannedRoute(String routeName) {
-    if (_plannedStaticRoutes.contains(routeName)) {
+    if (_plannedRoleRoutes.contains(routeName)) {
       return true;
     }
     return routeName.startsWith(AppRoutes.customerOrderDetailPrefix) ||
@@ -97,136 +233,124 @@ class AppRouter {
   }
 }
 
-class _FoundationShellScreen extends StatelessWidget {
-  const _FoundationShellScreen({
-    required this.supabaseInitialized,
-    this.initializationError,
+class _RoleHomePlaceholderScreen extends StatelessWidget {
+  const _RoleHomePlaceholderScreen({
+    required this.expectedRole,
+    required this.title,
+    required this.placeholderDescription,
   });
 
-  final bool supabaseInitialized;
-  final String? initializationError;
+  final UserRole expectedRole;
+  final String title;
+  final String placeholderDescription;
+
+  Future<void> _logout(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    await auth.signOut();
+    if (!context.mounted) return;
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final connectivity = context.watch<ConnectivityProvider>();
-    final hasNetwork = connectivity.hasNetworkConnection;
+    final auth = context.watch<AuthProvider>();
+    final profile = auth.profile;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('LaundryTrack'),
-      ),
-      body: Column(
-        children: [
-          const NetworkErrorBanner(),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Status Fondasi Aplikasi (T01)',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 12),
-                        _StatusRow(
-                          label: 'Konfigurasi Runtime',
-                          value: SupabaseConfig.isConfigured
-                              ? 'Tersedia (--dart-define)'
-                              : 'Belum diisi',
-                          isPositive: SupabaseConfig.isConfigured,
-                        ),
-                        const SizedBox(height: 8),
-                        _StatusRow(
-                          label: 'Inisialisasi Supabase',
-                          value: supabaseInitialized
-                              ? 'Berhasil diinisialisasi'
-                              : (initializationError ?? 'Belum diinisialisasi'),
-                          isPositive: supabaseInitialized,
-                        ),
-                        const SizedBox(height: 8),
-                        _StatusRow(
-                          label: 'Konektivitas Perangkat',
-                          value: !connectivity.hasChecked
-                              ? 'Memeriksa...'
-                              : (hasNetwork
-                                    ? 'Antarmuka jaringan aktif'
-                                    : 'Tidak ada koneksi jaringan'),
-                          isPositive: hasNetwork,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Catatan: status jaringan aktif menandakan Wi-Fi/seluler '
-                          'perangkat tersambung, belum menjamin server Supabase '
-                          'dapat dijangkau.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const EmptyStateWidget(
-                  icon: Icons.local_laundry_service_outlined,
-                  title: 'Fondasi LaundryTrack Siap',
-                  description:
-                      'Konfigurasi Supabase, tema Material 3, router dasar, '
-                      'dan pemantauan konektivitas sudah aktif untuk tahap T02.',
-                ),
-              ],
-            ),
+        title: Text(title),
+        actions: [
+          IconButton(
+            tooltip: 'Tentang Aplikasi',
+            onPressed: auth.isSubmitting
+                ? null
+                : () => Navigator.of(context).pushNamed(AppRoutes.about),
+            icon: const Icon(Icons.info_outline_rounded),
+          ),
+          IconButton(
+            tooltip: 'Keluar',
+            onPressed: auth.isSubmitting ? null : () => _logout(context),
+            icon: const Icon(Icons.logout_rounded),
           ),
         ],
       ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            const NetworkErrorBanner(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundColor: AppTheme.surfaceTintSubtle,
+                            child: Icon(
+                              _iconForRole(expectedRole),
+                              color: AppTheme.primaryColor,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  profile?.fullName ?? expectedRole.displayName,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  profile?.email ?? '',
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Chip(label: Text(expectedRole.displayName)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  EmptyStateWidget(
+                    icon: _iconForRole(expectedRole),
+                    title: 'Autentikasi ${expectedRole.displayName} Berhasil',
+                    description: placeholderDescription,
+                    actionLabel: auth.isSubmitting
+                        ? 'Keluar...'
+                        : 'Keluar dari Akun',
+                    onAction: auth.isSubmitting
+                        ? () {}
+                        : () => _logout(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
-}
 
-class _StatusRow extends StatelessWidget {
-  const _StatusRow({
-    required this.label,
-    required this.value,
-    required this.isPositive,
-  });
-
-  final String label;
-  final String value;
-  final bool isPositive;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          isPositive ? Icons.check_circle_outline : Icons.error_outline,
-          size: 18,
-          color: isPositive ? AppTheme.successColor : AppTheme.errorColor,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              text: '$label: ',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textPrimaryColor,
-              ),
-              children: [
-                TextSpan(
-                  text: value,
-                  style: const TextStyle(fontWeight: FontWeight.w400),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+  IconData _iconForRole(UserRole role) {
+    switch (role) {
+      case UserRole.customer:
+        return Icons.local_laundry_service_outlined;
+      case UserRole.petugas:
+        return Icons.engineering_outlined;
+      case UserRole.admin:
+        return Icons.admin_panel_settings_outlined;
+    }
   }
 }
 
@@ -266,6 +390,11 @@ class _UnknownRouteScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.read<AuthProvider>();
+    final fallbackRoute = auth.isAuthenticated
+        ? AppRoutes.homeForRole(auth.currentRole!)
+        : AppRoutes.login;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Halaman Tidak Ditemukan')),
       body: EmptyStateWidget(
@@ -275,7 +404,7 @@ class _UnknownRouteScreen extends StatelessWidget {
         actionLabel: 'Kembali ke Beranda',
         onAction: () => Navigator.of(
           context,
-        ).pushNamedAndRemoveUntil(AppRoutes.splash, (_) => false),
+        ).pushNamedAndRemoveUntil(fallbackRoute, (_) => false),
       ),
     );
   }

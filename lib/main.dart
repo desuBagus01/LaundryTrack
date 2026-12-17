@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:laundry_track/config/supabase_config.dart';
+import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/connectivity_provider.dart';
+import 'package:laundry_track/repositories/auth_repository.dart';
+import 'package:laundry_track/repositories/profile_repository.dart';
 import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:provider/provider.dart';
@@ -33,44 +36,130 @@ Future<void> main() async {
 }
 
 /// Widget root aplikasi LaundryTrack yang mengintegrasikan Provider,
-/// AppTheme, dan AppRouter.
-class LaundryTrackApp extends StatelessWidget {
+/// AppTheme, dan AppRouter dengan Route Guard berbasis role.
+class LaundryTrackApp extends StatefulWidget {
   const LaundryTrackApp({
     super.key,
     this.supabaseInitialized = false,
     this.initializationError,
     this.connectivityProvider,
+    this.authProvider,
   });
 
   final bool supabaseInitialized;
   final String? initializationError;
   final ConnectivityProvider? connectivityProvider;
+  final AuthProvider? authProvider;
+
+  @override
+  State<LaundryTrackApp> createState() => _LaundryTrackAppState();
+}
+
+class _LaundryTrackAppState extends State<LaundryTrackApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final _RouteTrackerObserver _routeObserver = _RouteTrackerObserver();
+
+  late final AuthProvider _authProvider;
+  late final bool _ownsAuthProvider;
+  bool _wasAuthenticated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsAuthProvider = widget.authProvider == null;
+    _authProvider =
+        widget.authProvider ??
+        AuthProvider(
+          authRepository: SupabaseAuthRepository(),
+          profileRepository: SupabaseProfileRepository(),
+          isBackendReady: widget.supabaseInitialized,
+          backendInitError: widget.initializationError,
+        );
+    _wasAuthenticated = _authProvider.isAuthenticated;
+    _authProvider.addListener(_onAuthChanged);
+  }
+
+  @override
+  void dispose() {
+    _authProvider.removeListener(_onAuthChanged);
+    if (_ownsAuthProvider) {
+      _authProvider.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onAuthChanged() {
+    final isNowAuthenticated = _authProvider.isAuthenticated;
+    final currentRoute = _routeObserver.currentRouteName;
+
+    // Jika sesi aktif berakhir atau akun dinonaktifkan saat berada di halaman
+    // terproteksi, arahkan kembali ke /login tanpa memicu redirect loop.
+    if (_wasAuthenticated && !isNowAuthenticated) {
+      final isPublicPage =
+          currentRoute == AppRoutes.splash ||
+          currentRoute == AppRoutes.login ||
+          currentRoute == AppRoutes.register ||
+          currentRoute == AppRoutes.about;
+      if (!isPublicPage) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+            AppRoutes.login,
+            (_) => false,
+          );
+        });
+      }
+    }
+
+    _wasAuthenticated = isNowAuthenticated;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final appRouter = AppRouter(
-      supabaseInitialized: supabaseInitialized,
-      initializationError: initializationError,
-    );
+    final appRouter = AppRouter(authProvider: _authProvider);
 
     return MultiProvider(
       providers: [
-        if (connectivityProvider != null)
+        if (widget.connectivityProvider != null)
           ChangeNotifierProvider<ConnectivityProvider>.value(
-            value: connectivityProvider!,
+            value: widget.connectivityProvider!,
           )
         else
           ChangeNotifierProvider<ConnectivityProvider>(
             create: (_) => ConnectivityProvider(),
           ),
+        ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
       ],
       child: MaterialApp(
         title: 'LaundryTrack',
         debugShowCheckedModeBanner: false,
+        navigatorKey: _navigatorKey,
+        navigatorObservers: [_routeObserver],
         theme: AppTheme.lightTheme,
         initialRoute: AppRoutes.splash,
         onGenerateRoute: appRouter.onGenerateRoute,
       ),
     );
+  }
+}
+
+class _RouteTrackerObserver extends NavigatorObserver {
+  String? currentRouteName = AppRoutes.splash;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    currentRouteName = route.settings.name;
+    super.didPush(route, previousRoute);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    currentRouteName = newRoute?.settings.name;
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    currentRouteName = previousRoute?.settings.name;
+    super.didPop(route, previousRoute);
   }
 }
