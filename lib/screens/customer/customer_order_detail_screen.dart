@@ -4,9 +4,11 @@ import 'package:laundry_track/models/order.dart';
 import 'package:laundry_track/models/order_item.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/customer_order_provider.dart';
+import 'package:laundry_track/providers/handover_proof_provider.dart';
 import 'package:laundry_track/repositories/customer_order_repository.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
+import 'package:laundry_track/widgets/handover_proof_viewer.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:laundry_track/widgets/order_status_badge.dart';
 import 'package:provider/provider.dart';
@@ -22,12 +24,14 @@ class CustomerOrderDetailScreen extends StatefulWidget {
     super.key,
     required this.orderId,
     this.customerOrderProvider,
+    this.handoverProofProvider,
     this.paymentSection,
     this.handoverProofSection,
   });
 
   final String orderId;
   final CustomerOrderProvider? customerOrderProvider;
+  final HandoverProofProvider? handoverProofProvider;
 
   /// Slot injeksi widget `PaymentStatusSection` dari modul T10.
   final Widget? paymentSection;
@@ -268,7 +272,12 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
               ),
           const SizedBox(height: 14),
           widget.handoverProofSection ??
-              _HandoverProofSlot(handoverProof: detail.handoverProof),
+              HandoverProofViewer(
+                orderId: order.id,
+                hasProofHint: detail.handoverProof != null,
+                uploadedAtHint: detail.handoverProof?.uploadedAt,
+                provider: widget.handoverProofProvider,
+              ),
         ],
       ),
     );
@@ -944,75 +953,6 @@ class _PaymentStatusSlot extends StatelessWidget {
               'Pembayaran dilakukan secara tunai dan dikonfirmasi oleh Petugas (slot modul T10).',
               style: textTheme.bodySmall?.copyWith(
                 color: AppTheme.textSecondaryColor,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HandoverProofSlot extends StatelessWidget {
-  const _HandoverProofSlot({required this.handoverProof});
-
-  final HandoverProofSummary? handoverProof;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final hasProof = handoverProof != null;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.photo_camera_back_outlined,
-                  color: AppTheme.primaryDarkColor,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('Bukti Penyerahan', style: textTheme.titleLarge),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppTheme.scaffoldBackgroundColor,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.borderColor),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    hasProof
-                        ? Icons.verified_outlined
-                        : Icons.image_not_supported_outlined,
-                    color: hasProof
-                        ? AppTheme.successColor
-                        : AppTheme.textSecondaryColor,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      hasProof
-                          ? 'Foto bukti penyerahan telah tersedia (${formatOrderDateTime(handoverProof!.uploadedAt)}). Penampil foto terproteksi Signed URL akan terintegrasi pada modul T14.'
-                          : 'Bukti penyerahan belum tersedia. Foto akan ditampilkan setelah Petugas mengunggah bukti serah terima.',
-                      style: textTheme.bodyMedium,
-                    ),
-                  ),
-                ],
               ),
             ),
           ],

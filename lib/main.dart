@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:laundry_track/config/supabase_config.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/connectivity_provider.dart';
+import 'package:laundry_track/providers/handover_proof_provider.dart';
 import 'package:laundry_track/providers/location_provider.dart';
 import 'package:laundry_track/providers/order_draft_provider.dart';
 import 'package:laundry_track/providers/petugas_order_provider.dart';
@@ -13,6 +14,7 @@ import 'package:laundry_track/repositories/order_repository.dart';
 import 'package:laundry_track/repositories/petugas_order_repository.dart';
 import 'package:laundry_track/repositories/profile_repository.dart';
 import 'package:laundry_track/repositories/service_repository.dart';
+import 'package:laundry_track/repositories/storage_repository.dart';
 import 'package:laundry_track/repositories/user_management_repository.dart';
 import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
@@ -59,6 +61,7 @@ class LaundryTrackApp extends StatefulWidget {
     this.locationProvider,
     this.orderDraftProvider,
     this.petugasOrderProvider,
+    this.handoverProofProvider,
   });
 
   final bool supabaseInitialized;
@@ -70,6 +73,7 @@ class LaundryTrackApp extends StatefulWidget {
   final LocationProvider? locationProvider;
   final OrderDraftProvider? orderDraftProvider;
   final PetugasOrderProvider? petugasOrderProvider;
+  final HandoverProofProvider? handoverProofProvider;
 
   @override
   State<LaundryTrackApp> createState() => _LaundryTrackAppState();
@@ -196,6 +200,16 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
           ChangeNotifierProvider<PetugasOrderProvider>(
             create: (_) => PetugasOrderProvider(
               repository: SupabasePetugasOrderRepository(),
+            ),
+          ),
+        if (widget.handoverProofProvider != null)
+          ChangeNotifierProvider<HandoverProofProvider>.value(
+            value: widget.handoverProofProvider!,
+          )
+        else
+          ChangeNotifierProvider<HandoverProofProvider>(
+            create: (_) => HandoverProofProvider(
+              storageRepository: SupabaseStorageRepository(),
             ),
           ),
       ],

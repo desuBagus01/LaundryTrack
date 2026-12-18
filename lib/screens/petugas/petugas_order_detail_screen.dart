@@ -3,12 +3,14 @@ import 'package:laundry_track/models/laundry_service.dart';
 import 'package:laundry_track/models/location_point.dart';
 import 'package:laundry_track/models/order.dart';
 import 'package:laundry_track/models/order_item.dart';
+import 'package:laundry_track/providers/handover_proof_provider.dart';
 import 'package:laundry_track/providers/location_provider.dart';
 import 'package:laundry_track/providers/petugas_order_provider.dart';
 import 'package:laundry_track/repositories/customer_order_repository.dart';
 import 'package:laundry_track/repositories/petugas_order_repository.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
+import 'package:laundry_track/widgets/handover_proof_upload_section.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:laundry_track/widgets/open_maps_button.dart';
 import 'package:laundry_track/widgets/order_status_badge.dart';
@@ -27,6 +29,7 @@ class PetugasOrderDetailScreen extends StatefulWidget {
     required this.orderId,
     this.petugasOrderProvider,
     this.locationProvider,
+    this.handoverProofProvider,
     this.paymentSection,
     this.handoverProofSection,
   });
@@ -34,6 +37,7 @@ class PetugasOrderDetailScreen extends StatefulWidget {
   final String orderId;
   final PetugasOrderProvider? petugasOrderProvider;
   final LocationProvider? locationProvider;
+  final HandoverProofProvider? handoverProofProvider;
 
   /// Slot injeksi widget konfirmasi & status pembayaran tunai dari modul T10.
   final Widget? paymentSection;
@@ -490,7 +494,14 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
               ),
           const SizedBox(height: 14),
           widget.handoverProofSection ??
-              _HandoverProofSlot(handoverProof: detail.handoverProof),
+              HandoverProofUploadSection(
+                orderId: order.id,
+                orderStatus: order.status,
+                hasProofHint: detail.hasHandoverProof,
+                uploadedAtHint: detail.handoverProof?.uploadedAt,
+                provider: widget.handoverProofProvider,
+                onProofUploaded: _reloadDetail,
+              ),
         ],
       ),
     );
@@ -1646,75 +1657,6 @@ class _PaymentStatusSlot extends StatelessWidget {
               'Konfirmasi pembayaran tunai disediakan melalui slot integrasi modul T10 (terpisah dari status proses laundry).',
               style: textTheme.bodySmall?.copyWith(
                 color: AppTheme.textSecondaryColor,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HandoverProofSlot extends StatelessWidget {
-  const _HandoverProofSlot({required this.handoverProof});
-
-  final HandoverProofSummary? handoverProof;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final hasProof = handoverProof != null;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.photo_camera_back_outlined,
-                  color: AppTheme.primaryDarkColor,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('Bukti Penyerahan', style: textTheme.titleLarge),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppTheme.scaffoldBackgroundColor,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.borderColor),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    hasProof
-                        ? Icons.verified_outlined
-                        : Icons.upload_file_outlined,
-                    color: hasProof
-                        ? AppTheme.successColor
-                        : AppTheme.textSecondaryColor,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      hasProof
-                          ? 'Foto bukti penyerahan telah tercatat (${formatOrderDateTime(handoverProof!.uploadedAt)}). Komponen penampil/penggantian foto akan terintegrasi pada modul T14.'
-                          : 'Slot bukti penyerahan (modul T14). Foto bukti penyerahan wajib diunggah sebelum pesanan dapat ditandai Selesai.',
-                      style: textTheme.bodyMedium,
-                    ),
-                  ),
-                ],
               ),
             ),
           ],
