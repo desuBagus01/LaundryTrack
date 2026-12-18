@@ -5,12 +5,14 @@ import 'package:laundry_track/providers/connectivity_provider.dart';
 import 'package:laundry_track/providers/handover_proof_provider.dart';
 import 'package:laundry_track/providers/location_provider.dart';
 import 'package:laundry_track/providers/order_draft_provider.dart';
+import 'package:laundry_track/providers/payment_provider.dart';
 import 'package:laundry_track/providers/petugas_order_provider.dart';
 import 'package:laundry_track/providers/service_provider.dart';
 import 'package:laundry_track/providers/user_management_provider.dart';
 import 'package:laundry_track/repositories/auth_repository.dart';
 import 'package:laundry_track/repositories/location_repository.dart';
 import 'package:laundry_track/repositories/order_repository.dart';
+import 'package:laundry_track/repositories/payment_repository.dart';
 import 'package:laundry_track/repositories/petugas_order_repository.dart';
 import 'package:laundry_track/repositories/profile_repository.dart';
 import 'package:laundry_track/repositories/service_repository.dart';
@@ -61,6 +63,7 @@ class LaundryTrackApp extends StatefulWidget {
     this.locationProvider,
     this.orderDraftProvider,
     this.petugasOrderProvider,
+    this.paymentProvider,
     this.handoverProofProvider,
   });
 
@@ -73,6 +76,7 @@ class LaundryTrackApp extends StatefulWidget {
   final LocationProvider? locationProvider;
   final OrderDraftProvider? orderDraftProvider;
   final PetugasOrderProvider? petugasOrderProvider;
+  final PaymentProvider? paymentProvider;
   final HandoverProofProvider? handoverProofProvider;
 
   @override
@@ -200,6 +204,16 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
           ChangeNotifierProvider<PetugasOrderProvider>(
             create: (_) => PetugasOrderProvider(
               repository: SupabasePetugasOrderRepository(),
+            ),
+          ),
+        if (widget.paymentProvider != null)
+          ChangeNotifierProvider<PaymentProvider>.value(
+            value: widget.paymentProvider!,
+          )
+        else
+          ChangeNotifierProvider<PaymentProvider>(
+            create: (_) => PaymentProvider(
+              repository: SupabasePaymentRepository(),
             ),
           ),
         if (widget.handoverProofProvider != null)

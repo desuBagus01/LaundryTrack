@@ -5,12 +5,14 @@ import 'package:laundry_track/models/order_item.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/customer_order_provider.dart';
 import 'package:laundry_track/providers/handover_proof_provider.dart';
+import 'package:laundry_track/providers/payment_provider.dart';
 import 'package:laundry_track/repositories/customer_order_repository.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/handover_proof_viewer.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:laundry_track/widgets/order_status_badge.dart';
+import 'package:laundry_track/widgets/payment_status_section.dart';
 import 'package:provider/provider.dart';
 
 /// Halaman detail satu pesanan Customer (`/customer/orders/:id`).
@@ -24,6 +26,7 @@ class CustomerOrderDetailScreen extends StatefulWidget {
     super.key,
     required this.orderId,
     this.customerOrderProvider,
+    this.paymentProvider,
     this.handoverProofProvider,
     this.paymentSection,
     this.handoverProofSection,
@@ -31,6 +34,7 @@ class CustomerOrderDetailScreen extends StatefulWidget {
 
   final String orderId;
   final CustomerOrderProvider? customerOrderProvider;
+  final PaymentProvider? paymentProvider;
   final HandoverProofProvider? handoverProofProvider;
 
   /// Slot injeksi widget `PaymentStatusSection` dari modul T10.
@@ -266,9 +270,11 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
           _StaffNotesCard(staffNotes: order.staffNotes),
           const SizedBox(height: 14),
           widget.paymentSection ??
-              _PaymentStatusSlot(
-                payment: detail.payment,
+              PaymentStatusSection.customer(
+                orderId: order.id,
                 fallbackAmount: detail.effectiveTotal,
+                initialSummary: detail.payment,
+                provider: widget.paymentProvider,
               ),
           const SizedBox(height: 14),
           widget.handoverProofSection ??
@@ -872,88 +878,6 @@ class _StaffNotesCard extends StatelessWidget {
             Text(
               hasNotes ? staffNotes! : 'Belum ada catatan dari Petugas.',
               style: hasNotes ? textTheme.bodyLarge : textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PaymentStatusSlot extends StatelessWidget {
-  const _PaymentStatusSlot({
-    required this.payment,
-    required this.fallbackAmount,
-  });
-
-  final OrderPaymentSummary? payment;
-  final double fallbackAmount;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final statusText = payment?.status ?? 'Belum Dibayar';
-    final isPaid = payment?.isPaid ?? false;
-    final displayAmount = payment?.amount ?? fallbackAmount;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.payments_outlined,
-                  color: AppTheme.primaryDarkColor,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('Status Pembayaran', style: textTheme.titleLarge),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isPaid
-                        ? const Color(0xFFDCFCE7)
-                        : AppTheme.warningSurfaceColor,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    statusText,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isPaid
-                          ? AppTheme.successColor
-                          : AppTheme.warningColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _InfoRow(label: 'Metode', value: 'Tunai'),
-            const SizedBox(height: 6),
-            _InfoRow(label: 'Nominal', value: formatRupiah(displayAmount)),
-            if (isPaid && payment?.confirmedAt != null) ...[
-              const SizedBox(height: 6),
-              _InfoRow(
-                label: 'Dikonfirmasi',
-                value: formatOrderDateTime(payment!.confirmedAt),
-              ),
-            ],
-            const SizedBox(height: 10),
-            Text(
-              'Pembayaran dilakukan secara tunai dan dikonfirmasi oleh Petugas (slot modul T10).',
-              style: textTheme.bodySmall?.copyWith(
-                color: AppTheme.textSecondaryColor,
-              ),
             ),
           ],
         ),
