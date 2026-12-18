@@ -9,6 +9,8 @@ import 'package:laundry_track/screens/auth/splash_screen.dart';
 import 'package:laundry_track/screens/common/about_screen.dart';
 import 'package:laundry_track/screens/customer/create_order_screen.dart';
 import 'package:laundry_track/screens/customer/customer_home_screen.dart';
+import 'package:laundry_track/screens/customer/customer_order_detail_screen.dart';
+import 'package:laundry_track/screens/customer/customer_orders_screen.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
@@ -194,6 +196,11 @@ class AppRouter {
           settings: effectiveSettings,
           builder: (_) => const CreateOrderScreen(),
         );
+      case AppRoutes.customerOrders:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const CustomerOrdersScreen(),
+        );
       case AppRoutes.petugasOrders:
         return MaterialPageRoute<void>(
           settings: effectiveSettings,
@@ -225,6 +232,21 @@ class AppRouter {
           builder: (_) => const AdminServicesScreen(),
         );
       default:
+        if (resolved.startsWith(AppRoutes.customerOrderDetailPrefix)) {
+          final orderId = resolved
+              .substring(AppRoutes.customerOrderDetailPrefix.length)
+              .trim();
+          if (orderId.isNotEmpty) {
+            return MaterialPageRoute<void>(
+              settings: effectiveSettings,
+              builder: (_) => CustomerOrderDetailScreen(orderId: orderId),
+            );
+          }
+          return MaterialPageRoute<void>(
+            settings: effectiveSettings,
+            builder: (_) => _UnknownRouteScreen(routeName: resolved),
+          );
+        }
         if (_isPlannedRoute(resolved)) {
           return MaterialPageRoute<void>(
             settings: effectiveSettings,
