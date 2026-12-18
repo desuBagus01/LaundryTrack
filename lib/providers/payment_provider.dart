@@ -194,6 +194,21 @@ class PaymentProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  /// Mengosongkan seluruh state pembayaran saat logout atau berganti akun.
+  void reset() {
+    if (_isDisposed) return;
+    _loadRequestToken++;
+    _activeOrderId = null;
+    _payment = null;
+    _isLoading = false;
+    _isConfirming = false;
+    _hasLoaded = false;
+    _isPermissionDenied = false;
+    _errorMessage = null;
+    _successMessage = null;
+    _safeNotifyListeners();
+  }
+
   void _setError(String message, {bool isPermissionDenied = false}) {
     if (_isDisposed) return;
     _successMessage = null;

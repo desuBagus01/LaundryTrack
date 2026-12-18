@@ -213,6 +213,18 @@ class ServiceProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  /// Mengosongkan seluruh state layanan saat pengguna logout atau berganti akun.
+  void reset() {
+    if (_isDisposed) return;
+    _services = <LaundryService>[];
+    _isLoading = false;
+    _isSubmitting = false;
+    _hasLoaded = false;
+    _updatingServiceId = null;
+    _errorMessage = null;
+    _safeNotifyListeners();
+  }
+
   void _safeNotifyListeners() {
     if (!_isDisposed) {
       notifyListeners();

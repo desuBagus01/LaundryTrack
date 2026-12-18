@@ -196,6 +196,23 @@ class CustomerOrderProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  /// Mengosongkan seluruh state riwayat & detail pesanan saat logout atau ganti akun.
+  void reset() {
+    if (_isDisposed) return;
+    _detailRequestToken++;
+    _orders = <CustomerOrderSummary>[];
+    _selectedOrder = null;
+    _selectedStatusFilter = null;
+    _isLoading = false;
+    _isRefreshing = false;
+    _isLoadingDetail = false;
+    _hasLoaded = false;
+    _detailNotFound = false;
+    _errorMessage = null;
+    _detailErrorMessage = null;
+    _safeNotifyListeners();
+  }
+
   List<CustomerOrderSummary> _filterOwnedSummaries(
     List<CustomerOrderSummary> items,
   ) {

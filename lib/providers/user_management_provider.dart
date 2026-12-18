@@ -324,6 +324,21 @@ class UserManagementProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  /// Mengosongkan seluruh daftar & filter akun saat logout atau berganti akun.
+  void reset() {
+    if (_isDisposed) return;
+    _users = <UserProfile>[];
+    _isLoading = false;
+    _isSubmitting = false;
+    _hasLoaded = false;
+    _updatingUserId = null;
+    _errorMessage = null;
+    _searchQuery = '';
+    _roleFilter = null;
+    _activeFilter = null;
+    _safeNotifyListeners();
+  }
+
   Future<bool> _runMutation({
     String? targetUserId,
     required Future<bool> Function() action,

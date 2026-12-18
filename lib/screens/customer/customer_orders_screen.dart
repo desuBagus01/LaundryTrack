@@ -67,6 +67,10 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
         final provider = _orderProvider!;
         if (!provider.hasLoaded && !provider.isLoading) {
           provider.loadOrders();
+        } else if (provider.hasLoaded &&
+            !provider.isLoading &&
+            !provider.isRefreshing) {
+          provider.refreshOrders();
         }
       });
     }
@@ -250,9 +254,13 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
                   description:
                       'Anda belum memiliki riwayat pesanan laundry. Silakan lihat katalog layanan atau buat pesanan baru.',
                   actionLabel: 'Buat Pesanan',
-                  onAction: () => Navigator.of(
-                    context,
-                  ).pushNamed(AppRoutes.customerOrderCreate),
+                  onAction: () async {
+                    await Navigator.of(
+                      context,
+                    ).pushNamed(AppRoutes.customerOrderCreate);
+                    if (!context.mounted) return;
+                    await _refresh();
+                  },
                 ),
               ),
             );
@@ -273,8 +281,14 @@ class _CustomerOrdersScreenState extends State<CustomerOrdersScreen> {
             onCreateOrder: () => Navigator.of(
               context,
             ).pushNamed(AppRoutes.customerOrderCreate),
-            onOpenCatalog: () =>
-                Navigator.of(context).pushNamed(AppRoutes.customerHome),
+            onOpenCatalog: () {
+              final navigator = Navigator.of(context);
+              if (navigator.canPop()) {
+                navigator.pop();
+              } else {
+                navigator.pushReplacementNamed(AppRoutes.customerHome);
+              }
+            },
           ),
           const SizedBox(height: 12),
           _OrderFilterBar(

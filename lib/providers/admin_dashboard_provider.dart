@@ -371,6 +371,32 @@ class AdminDashboardProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  /// Mengosongkan seluruh state laporan dan pesanan Admin saat logout atau ganti akun.
+  void reset() {
+    if (_isDisposed) return;
+    _detailRequestToken++;
+    _summary = null;
+    _orders = <AdminOrderSummary>[];
+    _selectedOrder = null;
+    _selectedStatusFilter = null;
+    _isLoadingDashboard = false;
+    _isRefreshingDashboard = false;
+    _hasLoadedDashboard = false;
+    _dashboardErrorMessage = null;
+    _isLoadingOrders = false;
+    _isRefreshingOrders = false;
+    _hasLoadedOrders = false;
+    _ordersErrorMessage = null;
+    _isLoadingDetail = false;
+    _detailNotFound = false;
+    _detailErrorMessage = null;
+    _isDeletingOrder = false;
+    _deletingOrderId = null;
+    _actionErrorMessage = null;
+    _actionSuccessMessage = null;
+    _safeNotifyListeners();
+  }
+
   void _safeNotifyListeners() {
     if (!_isDisposed) {
       notifyListeners();

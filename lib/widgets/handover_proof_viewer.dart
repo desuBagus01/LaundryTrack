@@ -233,6 +233,7 @@ class _HandoverProofViewerState extends State<HandoverProofViewer> {
                       },
                       errorBuilder: (_, _, _) {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!mounted) return;
                           provider.handleImageLoadError(widget.orderId);
                         });
                         return const Center(

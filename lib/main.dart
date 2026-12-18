@@ -3,6 +3,7 @@ import 'package:laundry_track/config/supabase_config.dart';
 import 'package:laundry_track/providers/admin_dashboard_provider.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/connectivity_provider.dart';
+import 'package:laundry_track/providers/customer_order_provider.dart';
 import 'package:laundry_track/providers/handover_proof_provider.dart';
 import 'package:laundry_track/providers/location_provider.dart';
 import 'package:laundry_track/providers/order_draft_provider.dart';
@@ -12,6 +13,7 @@ import 'package:laundry_track/providers/service_provider.dart';
 import 'package:laundry_track/providers/user_management_provider.dart';
 import 'package:laundry_track/repositories/admin_report_repository.dart';
 import 'package:laundry_track/repositories/auth_repository.dart';
+import 'package:laundry_track/repositories/customer_order_repository.dart';
 import 'package:laundry_track/repositories/location_repository.dart';
 import 'package:laundry_track/repositories/order_repository.dart';
 import 'package:laundry_track/repositories/payment_repository.dart';
@@ -61,6 +63,7 @@ class LaundryTrackApp extends StatefulWidget {
     this.connectivityProvider,
     this.authProvider,
     this.serviceProvider,
+    this.customerOrderProvider,
     this.userManagementProvider,
     this.locationProvider,
     this.orderDraftProvider,
@@ -75,6 +78,7 @@ class LaundryTrackApp extends StatefulWidget {
   final ConnectivityProvider? connectivityProvider;
   final AuthProvider? authProvider;
   final ServiceProvider? serviceProvider;
+  final CustomerOrderProvider? customerOrderProvider;
   final UserManagementProvider? userManagementProvider;
   final LocationProvider? locationProvider;
   final OrderDraftProvider? orderDraftProvider;
@@ -93,7 +97,6 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
 
   late final AuthProvider _authProvider;
   late final bool _ownsAuthProvider;
-  bool _wasAuthenticated = false;
 
   @override
   void initState() {
@@ -107,42 +110,14 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
           isBackendReady: widget.supabaseInitialized,
           backendInitError: widget.initializationError,
         );
-    _wasAuthenticated = _authProvider.isAuthenticated;
-    _authProvider.addListener(_onAuthChanged);
   }
 
   @override
   void dispose() {
-    _authProvider.removeListener(_onAuthChanged);
     if (_ownsAuthProvider) {
       _authProvider.dispose();
     }
     super.dispose();
-  }
-
-  void _onAuthChanged() {
-    final isNowAuthenticated = _authProvider.isAuthenticated;
-    final currentRoute = _routeObserver.currentRouteName;
-
-    // Jika sesi aktif berakhir atau akun dinonaktifkan saat berada di halaman
-    // terproteksi, arahkan kembali ke /login tanpa memicu redirect loop.
-    if (_wasAuthenticated && !isNowAuthenticated) {
-      final isPublicPage =
-          currentRoute == AppRoutes.splash ||
-          currentRoute == AppRoutes.login ||
-          currentRoute == AppRoutes.register ||
-          currentRoute == AppRoutes.about;
-      if (!isPublicPage) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _navigatorKey.currentState?.pushNamedAndRemoveUntil(
-            AppRoutes.login,
-            (_) => false,
-          );
-        });
-      }
-    }
-
-    _wasAuthenticated = isNowAuthenticated;
   }
 
   @override
@@ -168,6 +143,16 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
           ChangeNotifierProvider<ServiceProvider>(
             create: (_) => ServiceProvider(
               serviceRepository: SupabaseServiceRepository(),
+            ),
+          ),
+        if (widget.customerOrderProvider != null)
+          ChangeNotifierProvider<CustomerOrderProvider>.value(
+            value: widget.customerOrderProvider!,
+          )
+        else
+          ChangeNotifierProvider<CustomerOrderProvider>(
+            create: (_) => CustomerOrderProvider(
+              repository: SupabaseCustomerOrderRepository(),
             ),
           ),
         if (widget.userManagementProvider != null)
@@ -241,17 +226,136 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
             ),
           ),
       ],
-      child: MaterialApp(
-        title: 'LaundryTrack',
-        debugShowCheckedModeBanner: false,
+      child: _SessionScopeCoordinator(
+        authProvider: _authProvider,
         navigatorKey: _navigatorKey,
-        navigatorObservers: [_routeObserver],
-        theme: AppTheme.lightTheme,
-        initialRoute: AppRoutes.splash,
-        onGenerateRoute: appRouter.onGenerateRoute,
+        routeObserver: _routeObserver,
+        child: MaterialApp(
+          title: 'LaundryTrack',
+          debugShowCheckedModeBanner: false,
+          navigatorKey: _navigatorKey,
+          navigatorObservers: [_routeObserver],
+          theme: AppTheme.lightTheme,
+          initialRoute: AppRoutes.splash,
+          onGenerateRoute: appRouter.onGenerateRoute,
+        ),
       ),
     );
   }
+}
+
+/// Menjamin state seluruh Provider yang terkait sesi pengguna dibersihkan
+/// ketika pengguna logout atau berganti akun, sekaligus mengembalikan navigasi
+/// ke `/login` bila sesi berakhir di halaman terproteksi.
+class _SessionScopeCoordinator extends StatefulWidget {
+  const _SessionScopeCoordinator({
+    required this.authProvider,
+    required this.navigatorKey,
+    required this.routeObserver,
+    required this.child,
+  });
+
+  final AuthProvider authProvider;
+  final GlobalKey<NavigatorState> navigatorKey;
+  final _RouteTrackerObserver routeObserver;
+  final Widget child;
+
+  @override
+  State<_SessionScopeCoordinator> createState() =>
+      _SessionScopeCoordinatorState();
+}
+
+class _SessionScopeCoordinatorState extends State<_SessionScopeCoordinator> {
+  late bool _wasAuthenticated;
+  String? _lastUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _wasAuthenticated = widget.authProvider.isAuthenticated;
+    _lastUserId = widget.authProvider.profile?.id;
+    widget.authProvider.addListener(_onAuthChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SessionScopeCoordinator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.authProvider, widget.authProvider)) {
+      oldWidget.authProvider.removeListener(_onAuthChanged);
+      _wasAuthenticated = widget.authProvider.isAuthenticated;
+      _lastUserId = widget.authProvider.profile?.id;
+      widget.authProvider.addListener(_onAuthChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.authProvider.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  void _resetSessionScopedProviders() {
+    if (!mounted) return;
+    context.read<ServiceProvider>().reset();
+    context.read<CustomerOrderProvider>().reset();
+    context.read<OrderDraftProvider>().startNewOrder();
+    context.read<LocationProvider>().clearLocation();
+    context.read<PetugasOrderProvider>().reset();
+    context.read<PaymentProvider>().reset();
+    context.read<HandoverProofProvider>().reset();
+    context.read<AdminDashboardProvider>().reset();
+    context.read<UserManagementProvider>().reset();
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+    final isNowAuthenticated = widget.authProvider.isAuthenticated;
+    final currentUserId = widget.authProvider.profile?.id;
+
+    final didLogOut = _wasAuthenticated && !isNowAuthenticated;
+    final didSwitchAccount =
+        _wasAuthenticated &&
+        isNowAuthenticated &&
+        _lastUserId != null &&
+        currentUserId != null &&
+        _lastUserId != currentUserId;
+
+    if (didLogOut || didSwitchAccount) {
+      _resetSessionScopedProviders();
+    }
+
+    // Jika sesi aktif berakhir atau akun dinonaktifkan saat berada di halaman
+    // terproteksi, arahkan kembali ke /login tanpa memicu redirect loop atau
+    // navigasi ganda setelah layar mengeksekusi signOut().
+    if (didLogOut) {
+      final currentRoute = widget.routeObserver.currentRouteName;
+      final isPublicPage =
+          currentRoute == AppRoutes.splash ||
+          currentRoute == AppRoutes.login ||
+          currentRoute == AppRoutes.register ||
+          currentRoute == AppRoutes.about;
+      if (!isPublicPage) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || widget.authProvider.isAuthenticated) return;
+          final latestRoute = widget.routeObserver.currentRouteName;
+          if (latestRoute == AppRoutes.login ||
+              latestRoute == AppRoutes.register) {
+            return;
+          }
+          widget.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+            AppRoutes.login,
+            (_) => false,
+          );
+        });
+      }
+    }
+
+    _wasAuthenticated = isNowAuthenticated;
+    _lastUserId = currentUserId;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _RouteTrackerObserver extends NavigatorObserver {

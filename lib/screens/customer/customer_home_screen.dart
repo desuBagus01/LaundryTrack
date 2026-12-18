@@ -53,6 +53,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         title: const Text('Layanan Laundry'),
         actions: [
           IconButton(
+            tooltip: 'Riwayat Pesanan',
+            onPressed: auth.isSubmitting
+                ? null
+                : () => Navigator.of(context).pushNamed(
+                    AppRoutes.customerOrders,
+                  ),
+            icon: const Icon(Icons.receipt_long_outlined),
+          ),
+          IconButton(
             tooltip: 'Muat Ulang Layanan',
             onPressed: serviceProvider.isLoading ? null : _refreshServices,
             icon: const Icon(Icons.refresh_rounded),
@@ -214,6 +223,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           _CustomerCatalogHeader(
             customerName: customerName,
             serviceCount: activeServices.length,
+            onOpenOrders: () =>
+                Navigator.of(context).pushNamed(AppRoutes.customerOrders),
           ),
           if (serviceProvider.hasError) ...[
             const SizedBox(height: 12),
@@ -237,10 +248,12 @@ class _CustomerCatalogHeader extends StatelessWidget {
   const _CustomerCatalogHeader({
     required this.customerName,
     required this.serviceCount,
+    required this.onOpenOrders,
   });
 
   final String? customerName;
   final int serviceCount;
+  final VoidCallback onOpenOrders;
 
   @override
   Widget build(BuildContext context) {
@@ -252,30 +265,44 @@ class _CustomerCatalogHeader extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const LaundryTrackLogo(size: 52),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Halo, $greetingName',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.primaryDarkColor,
-                      fontWeight: FontWeight.w600,
-                    ),
+            Row(
+              children: [
+                const LaundryTrackLogo(size: 52),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Halo, $greetingName',
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.primaryDarkColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Katalog Layanan Laundry',
+                        style: textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Pilih layanan laundry yang tersedia sesuai kebutuhan Anda ($serviceCount layanan aktif).',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text('Katalog Layanan Laundry', style: textTheme.titleLarge),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Pilih layanan laundry yang tersedia sesuai kebutuhan Anda ($serviceCount layanan aktif).',
-                    style: textTheme.bodyMedium,
-                  ),
-                ],
-              ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: onOpenOrders,
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('Riwayat Pesanan'),
             ),
           ],
         ),

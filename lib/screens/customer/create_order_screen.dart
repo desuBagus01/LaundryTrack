@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:laundry_track/models/laundry_service.dart';
 import 'package:laundry_track/models/order.dart';
 import 'package:laundry_track/providers/connectivity_provider.dart';
+import 'package:laundry_track/providers/customer_order_provider.dart';
 import 'package:laundry_track/providers/location_provider.dart';
 import 'package:laundry_track/providers/order_draft_provider.dart';
 import 'package:laundry_track/providers/service_provider.dart';
@@ -261,6 +264,10 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     if (success) {
       _notesController.clear();
       locationProv.clearLocation();
+      final orderProvider = _tryReadProvider<CustomerOrderProvider>();
+      if (orderProvider != null) {
+        unawaited(orderProvider.refreshOrders());
+      }
       ScaffoldMessenger.maybeOf(context)
         ?..hideCurrentSnackBar()
         ..showSnackBar(
@@ -1182,6 +1189,16 @@ class _SubmittedOrderSummaryView extends StatelessWidget {
                 FilledButton(
                   onPressed: onDone,
                   child: const Text('Kembali'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pushReplacementNamed(
+                      AppRoutes.customerOrderDetail(order.id),
+                    );
+                  },
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: const Text('Lihat Detail Pesanan'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(

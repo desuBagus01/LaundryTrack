@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
@@ -1172,132 +1173,215 @@ void main() {
     });
 
     testWidgets('CustomerOrderDetailScreen menyematkan HandoverProofViewer dan merender bukti via Signed URL', (tester) async {
-      final storageRepo = _FakeStorageRepository()
-        ..activeUserId = 'cust-a'
-        ..activeRole = 'customer'
-        ..orderOwners[orderId] = 'cust-a';
-      storageRepo.metadataByOrderId[orderId] = HandoverProof(
-        id: 'proof-cust',
-        orderId: orderId,
-        uploadedBy: 'petugas-1',
-        storagePath: '$orderId/cust_view.jpg',
-        uploadedAt: DateTime.utc(2026, 12, 18, 14, 0),
-      );
-
-      final customerRepo = _FakeCustomerOrderRepository(
-        CustomerOrderDetail(
-          order: const Order(
-            id: orderId,
-            customerId: 'cust-a',
-            status: OrderStatus.selesai,
-            deliveryMethod: DeliveryMethod.ambilSendiri,
-            estimatedTotal: 14000,
-            finalTotal: 14000,
-          ),
-          items: const <OrderItem>[
-            OrderItem(
-              id: 'oi-1',
-              orderId: orderId,
-              serviceId: 'svc-1',
-              serviceName: 'Cuci Reguler',
-              unitPrice: 7000,
-              estimatedQty: 2,
-              actualQty: 2,
-              subtotal: 14000,
-            ),
-          ],
-          payment: const OrderPaymentSummary(
-            id: 'pay-1',
-            orderId: orderId,
-            amount: 14000,
-            method: 'tunai',
-            status: 'Sudah Dibayar',
-          ),
-          handoverProof: HandoverProofSummary(
+      await HttpOverrides.runZoned(
+        () async {
+          final storageRepo = _FakeStorageRepository()
+            ..activeUserId = 'cust-a'
+            ..activeRole = 'customer'
+            ..orderOwners[orderId] = 'cust-a';
+          storageRepo.metadataByOrderId[orderId] = HandoverProof(
             id: 'proof-cust',
             orderId: orderId,
+            uploadedBy: 'petugas-1',
+            storagePath: '$orderId/cust_view.jpg',
             uploadedAt: DateTime.utc(2026, 12, 18, 14, 0),
-          ),
-        ),
-        activeCustomerId: 'cust-a',
-        storageRepository: storageRepo,
-      );
+          );
 
-      final customerProvider = CustomerOrderProvider(repository: customerRepo);
-      final proofProvider = HandoverProofProvider(
-        storageRepository: storageRepo,
-      );
-      final authProvider = AuthProvider(
-        authRepository: _StubAuthRepository('cust-a'),
-        profileRepository: _StubProfileRepository(
-          const UserProfile(
-            id: 'cust-a',
-            email: 'cust-a@laundrytrack.id',
-            fullName: 'Customer A',
-            role: UserRole.customer,
-            isActive: true,
-          ),
-        ),
-      );
-      await authProvider.initialize();
-      final connectivityProvider = ConnectivityProvider(
-        autoInitialize: false,
-        checkConnectivity: () async => const <ConnectivityResult>[
-          ConnectivityResult.wifi,
-        ],
-        onConnectivityChanged: () => const Stream.empty(),
-      );
-
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider<ConnectivityProvider>.value(
-              value: connectivityProvider,
+          final customerRepo = _FakeCustomerOrderRepository(
+            CustomerOrderDetail(
+              order: const Order(
+                id: orderId,
+                customerId: 'cust-a',
+                status: OrderStatus.selesai,
+                deliveryMethod: DeliveryMethod.ambilSendiri,
+                estimatedTotal: 14000,
+                finalTotal: 14000,
+              ),
+              items: const <OrderItem>[
+                OrderItem(
+                  id: 'oi-1',
+                  orderId: orderId,
+                  serviceId: 'svc-1',
+                  serviceName: 'Cuci Reguler',
+                  unitPrice: 7000,
+                  estimatedQty: 2,
+                  actualQty: 2,
+                  subtotal: 14000,
+                ),
+              ],
+              payment: const OrderPaymentSummary(
+                id: 'pay-1',
+                orderId: orderId,
+                amount: 14000,
+                method: 'tunai',
+                status: 'Sudah Dibayar',
+              ),
+              handoverProof: HandoverProofSummary(
+                id: 'proof-cust',
+                orderId: orderId,
+                uploadedAt: DateTime.utc(2026, 12, 18, 14, 0),
+              ),
             ),
-            ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
-            ChangeNotifierProvider<CustomerOrderProvider>.value(
-              value: customerProvider,
+            activeCustomerId: 'cust-a',
+            storageRepository: storageRepo,
+          );
+
+          final customerProvider = CustomerOrderProvider(
+            repository: customerRepo,
+          );
+          final proofProvider = HandoverProofProvider(
+            storageRepository: storageRepo,
+          );
+          final authProvider = AuthProvider(
+            authRepository: _StubAuthRepository('cust-a'),
+            profileRepository: _StubProfileRepository(
+              const UserProfile(
+                id: 'cust-a',
+                email: 'cust-a@laundrytrack.id',
+                fullName: 'Customer A',
+                role: UserRole.customer,
+                isActive: true,
+              ),
             ),
-            ChangeNotifierProvider<HandoverProofProvider>.value(
-              value: proofProvider,
+          );
+          await authProvider.initialize();
+          final connectivityProvider = ConnectivityProvider(
+            autoInitialize: false,
+            checkConnectivity: () async => const <ConnectivityResult>[
+              ConnectivityResult.wifi,
+            ],
+            onConnectivityChanged: () => const Stream.empty(),
+          );
+
+          await tester.pumpWidget(
+            MultiProvider(
+              providers: [
+                ChangeNotifierProvider<ConnectivityProvider>.value(
+                  value: connectivityProvider,
+                ),
+                ChangeNotifierProvider<AuthProvider>.value(
+                  value: authProvider,
+                ),
+                ChangeNotifierProvider<CustomerOrderProvider>.value(
+                  value: customerProvider,
+                ),
+                ChangeNotifierProvider<HandoverProofProvider>.value(
+                  value: proofProvider,
+                ),
+              ],
+              child: MaterialApp(
+                theme: AppTheme.lightTheme,
+                home: CustomerOrderDetailScreen(
+                  orderId: orderId,
+                  customerOrderProvider: customerProvider,
+                  handoverProofProvider: proofProvider,
+                  paymentSection: const SizedBox.shrink(),
+                ),
+              ),
             ),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: CustomerOrderDetailScreen(
-              orderId: orderId,
-              customerOrderProvider: customerProvider,
-              handoverProofProvider: proofProvider,
-            ),
-          ),
-        ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          final listScrollable = find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          await tester.scrollUntilVisible(
+            find.byType(HandoverProofViewer),
+            250,
+            scrollable: listScrollable,
+          );
+          await tester.pump();
+
+          expect(find.byType(HandoverProofViewer), findsOneWidget);
+          expect(proofProvider.hasStoredProof, isTrue);
+          expect(proofProvider.signedUrl, contains('$orderId/cust_view.jpg'));
+          expect(find.byType(Image), findsOneWidget);
+
+          customerProvider.dispose();
+          proofProvider.dispose();
+          authProvider.dispose();
+          connectivityProvider.dispose();
+        },
+        createHttpClient: (_) => _TestImageHttpClient(_validPngBytes),
       );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      final listScrollable = find
-          .descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          )
-          .first;
-      await tester.scrollUntilVisible(
-        find.byType(HandoverProofViewer),
-        250,
-        scrollable: listScrollable,
-      );
-      await tester.pump();
-
-      expect(find.byType(HandoverProofViewer), findsOneWidget);
-      expect(proofProvider.hasStoredProof, isTrue);
-      expect(proofProvider.signedUrl, contains('$orderId/cust_view.jpg'));
-      expect(find.byType(Image), findsOneWidget);
-
-      customerProvider.dispose();
-      proofProvider.dispose();
-      authProvider.dispose();
-      connectivityProvider.dispose();
     });
   });
+}
+
+class _TestImageHttpClient implements HttpClient {
+  _TestImageHttpClient(this._bytes);
+
+  final Uint8List _bytes;
+
+  @override
+  bool autoUncompress = true;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async =>
+      _TestImageHttpClientRequest(_bytes);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestImageHttpClientRequest implements HttpClientRequest {
+  _TestImageHttpClientRequest(this._bytes);
+
+  final Uint8List _bytes;
+  final HttpHeaders _headers = _TestImageHttpHeaders();
+
+  @override
+  HttpHeaders get headers => _headers;
+
+  @override
+  Future<HttpClientResponse> close() async =>
+      _TestImageHttpClientResponse(_bytes);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestImageHttpClientResponse extends Stream<List<int>>
+    implements HttpClientResponse {
+  _TestImageHttpClientResponse(this._bytes);
+
+  final Uint8List _bytes;
+
+  @override
+  int get statusCode => HttpStatus.ok;
+
+  @override
+  int get contentLength => _bytes.length;
+
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    return Stream<List<int>>.value(_bytes).listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestImageHttpHeaders implements HttpHeaders {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

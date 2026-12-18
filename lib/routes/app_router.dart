@@ -66,12 +66,16 @@ class AppRoutes {
   static String normalize(String routeName) {
     switch (routeName) {
       case customerRoot:
+      case '$customerRoot/':
         return customerHome;
+      case '$customerOrders/':
+        return customerOrders;
       case petugasRoot:
       case '$petugasRoot/':
       case '$petugasOrders/':
         return petugasOrders;
       case adminRoot:
+      case '$adminRoot/':
         return adminDashboard;
       default:
         return routeName;

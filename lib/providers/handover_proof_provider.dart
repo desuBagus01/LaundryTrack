@@ -271,6 +271,7 @@ class HandoverProofProvider extends ChangeNotifier {
       return false;
     }
 
+    final requestToken = _loadRequestToken;
     _activeOrderId = trimmedOrderId;
     _pendingRetryPath ??= _storageRepository.buildStoragePath(
       orderId: trimmedOrderId,
@@ -289,7 +290,7 @@ class HandoverProofProvider extends ChangeNotifier {
         image: image,
         targetStoragePath: _pendingRetryPath,
       );
-      if (_isDisposed) return false;
+      if (_isDisposed || requestToken != _loadRequestToken) return false;
 
       _proof = savedProof;
       _hasLoaded = true;
@@ -303,7 +304,7 @@ class HandoverProofProvider extends ChangeNotifier {
       await loadSignedUrl(trimmedOrderId, forceRefresh: true);
       return true;
     } on StorageFailureException catch (error) {
-      if (_isDisposed) return false;
+      if (_isDisposed || requestToken != _loadRequestToken) return false;
       _isPermissionDenied = error.isPermissionDenied;
       if (error.orphanStoragePath != null) {
         _lastOrphanStoragePath = error.orphanStoragePath;
@@ -315,14 +316,14 @@ class HandoverProofProvider extends ChangeNotifier {
       _successMessage = null;
       return false;
     } catch (_) {
-      if (_isDisposed) return false;
+      if (_isDisposed || requestToken != _loadRequestToken) return false;
       _canRetry = _selectedImage != null;
       _errorMessage =
           'Pengunggahan bukti gagal. Periksa koneksi internet dan coba lagi.';
       _successMessage = null;
       return false;
     } finally {
-      if (!_isDisposed) {
+      if (!_isDisposed && requestToken == _loadRequestToken) {
         _isUploading = false;
         _safeNotifyListeners();
       }
@@ -446,7 +447,7 @@ class HandoverProofProvider extends ChangeNotifier {
   }
 
   void reset() {
-    if (_isDisposed || _isUploading) return;
+    if (_isDisposed) return;
     _loadRequestToken++;
     _activeOrderId = null;
     _proof = null;
@@ -458,6 +459,7 @@ class HandoverProofProvider extends ChangeNotifier {
     _isLoading = false;
     _isLoadingSignedUrl = false;
     _isPicking = false;
+    _isUploading = false;
     _canRetry = false;
     _hasLoaded = false;
     _isCameraPermissionDenied = false;

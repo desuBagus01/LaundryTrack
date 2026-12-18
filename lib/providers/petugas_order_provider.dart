@@ -428,6 +428,25 @@ class PetugasOrderProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  /// Mengosongkan seluruh state antrean & detail Petugas saat logout atau ganti akun.
+  void reset() {
+    if (_isDisposed) return;
+    _orders = <PetugasOrderSummary>[];
+    _selectedOrder = null;
+    _statusFilter = null;
+    _isLoadingOrders = false;
+    _isRefreshingOrders = false;
+    _isLoadingDetail = false;
+    _isOperating = false;
+    _hasLoadedOrders = false;
+    _detailNotFound = false;
+    _ordersErrorMessage = null;
+    _detailErrorMessage = null;
+    _actionErrorMessage = null;
+    _actionSuccessMessage = null;
+    _safeNotifyListeners();
+  }
+
   Future<bool> _runOperation({
     required Future<bool> Function() action,
     required String fallbackErrorMessage,
