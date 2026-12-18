@@ -7,6 +7,7 @@ import 'package:laundry_track/screens/auth/login_screen.dart';
 import 'package:laundry_track/screens/auth/register_screen.dart';
 import 'package:laundry_track/screens/auth/splash_screen.dart';
 import 'package:laundry_track/screens/common/about_screen.dart';
+import 'package:laundry_track/screens/customer/create_order_screen.dart';
 import 'package:laundry_track/screens/customer/customer_home_screen.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
@@ -187,6 +188,11 @@ class AppRouter {
         return MaterialPageRoute<void>(
           settings: effectiveSettings,
           builder: (_) => const CustomerHomeScreen(),
+        );
+      case AppRoutes.customerOrderCreate:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const CreateOrderScreen(),
         );
       case AppRoutes.petugasOrders:
         return MaterialPageRoute<void>(

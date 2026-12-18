@@ -86,6 +86,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ],
         ),
       ),
+      floatingActionButton: activeServices.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: auth.isSubmitting
+                  ? null
+                  : () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.customerOrderCreate,
+                    ),
+              backgroundColor: AppTheme.primaryColor,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add_shopping_cart_rounded),
+              label: const Text('Buat Pesanan'),
+            ),
     );
   }
 
@@ -195,7 +209,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       onRefresh: _refreshServices,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
         children: [
           _CustomerCatalogHeader(
             customerName: customerName,
