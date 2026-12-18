@@ -11,6 +11,8 @@ import 'package:laundry_track/screens/customer/create_order_screen.dart';
 import 'package:laundry_track/screens/customer/customer_home_screen.dart';
 import 'package:laundry_track/screens/customer/customer_order_detail_screen.dart';
 import 'package:laundry_track/screens/customer/customer_orders_screen.dart';
+import 'package:laundry_track/screens/petugas/petugas_order_detail_screen.dart';
+import 'package:laundry_track/screens/petugas/petugas_orders_screen.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
@@ -65,6 +67,8 @@ class AppRoutes {
       case customerRoot:
         return customerHome;
       case petugasRoot:
+      case '$petugasRoot/':
+      case '$petugasOrders/':
         return petugasOrders;
       case adminRoot:
         return adminDashboard;
@@ -204,12 +208,7 @@ class AppRouter {
       case AppRoutes.petugasOrders:
         return MaterialPageRoute<void>(
           settings: effectiveSettings,
-          builder: (_) => const _RoleHomePlaceholderScreen(
-            expectedRole: UserRole.petugas,
-            title: 'Antrian Petugas Laundry',
-            placeholderDescription:
-                'Daftar pesanan masuk, proses laundry, dan konfirmasi pembayaran akan diintegrasikan pada T09 dan T10.',
-          ),
+          builder: (_) => const PetugasOrdersScreen(),
         );
       case AppRoutes.adminDashboard:
         return MaterialPageRoute<void>(
@@ -240,6 +239,21 @@ class AppRouter {
             return MaterialPageRoute<void>(
               settings: effectiveSettings,
               builder: (_) => CustomerOrderDetailScreen(orderId: orderId),
+            );
+          }
+          return MaterialPageRoute<void>(
+            settings: effectiveSettings,
+            builder: (_) => _UnknownRouteScreen(routeName: resolved),
+          );
+        }
+        if (resolved.startsWith(AppRoutes.petugasOrderDetailPrefix)) {
+          final orderId = resolved
+              .substring(AppRoutes.petugasOrderDetailPrefix.length)
+              .trim();
+          if (orderId.isNotEmpty) {
+            return MaterialPageRoute<void>(
+              settings: effectiveSettings,
+              builder: (_) => PetugasOrderDetailScreen(orderId: orderId),
             );
           }
           return MaterialPageRoute<void>(

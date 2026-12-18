@@ -4,11 +4,13 @@ import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/connectivity_provider.dart';
 import 'package:laundry_track/providers/location_provider.dart';
 import 'package:laundry_track/providers/order_draft_provider.dart';
+import 'package:laundry_track/providers/petugas_order_provider.dart';
 import 'package:laundry_track/providers/service_provider.dart';
 import 'package:laundry_track/providers/user_management_provider.dart';
 import 'package:laundry_track/repositories/auth_repository.dart';
 import 'package:laundry_track/repositories/location_repository.dart';
 import 'package:laundry_track/repositories/order_repository.dart';
+import 'package:laundry_track/repositories/petugas_order_repository.dart';
 import 'package:laundry_track/repositories/profile_repository.dart';
 import 'package:laundry_track/repositories/service_repository.dart';
 import 'package:laundry_track/repositories/user_management_repository.dart';
@@ -56,6 +58,7 @@ class LaundryTrackApp extends StatefulWidget {
     this.userManagementProvider,
     this.locationProvider,
     this.orderDraftProvider,
+    this.petugasOrderProvider,
   });
 
   final bool supabaseInitialized;
@@ -66,6 +69,7 @@ class LaundryTrackApp extends StatefulWidget {
   final UserManagementProvider? userManagementProvider;
   final LocationProvider? locationProvider;
   final OrderDraftProvider? orderDraftProvider;
+  final PetugasOrderProvider? petugasOrderProvider;
 
   @override
   State<LaundryTrackApp> createState() => _LaundryTrackAppState();
@@ -182,6 +186,16 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
           ChangeNotifierProvider<OrderDraftProvider>(
             create: (_) => OrderDraftProvider(
               orderRepository: SupabaseOrderRepository(),
+            ),
+          ),
+        if (widget.petugasOrderProvider != null)
+          ChangeNotifierProvider<PetugasOrderProvider>.value(
+            value: widget.petugasOrderProvider!,
+          )
+        else
+          ChangeNotifierProvider<PetugasOrderProvider>(
+            create: (_) => PetugasOrderProvider(
+              repository: SupabasePetugasOrderRepository(),
             ),
           ),
       ],
