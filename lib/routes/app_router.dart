@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:laundry_track/models/user_profile.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/screens/admin/admin_services_screen.dart';
+import 'package:laundry_track/screens/admin/admin_users_screen.dart';
 import 'package:laundry_track/screens/auth/login_screen.dart';
 import 'package:laundry_track/screens/auth/register_screen.dart';
 import 'package:laundry_track/screens/auth/splash_screen.dart';
@@ -206,6 +207,11 @@ class AppRouter {
             placeholderDescription:
                 'Pengelolaan layanan, akun pengguna, dan rekapitulasi transaksi akan diintegrasikan pada T04, T06, dan T08.',
           ),
+        );
+      case AppRoutes.adminUsers:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const AdminUsersScreen(),
         );
       case AppRoutes.adminServices:
         return MaterialPageRoute<void>(

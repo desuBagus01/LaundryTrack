@@ -3,9 +3,11 @@ import 'package:laundry_track/config/supabase_config.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/connectivity_provider.dart';
 import 'package:laundry_track/providers/service_provider.dart';
+import 'package:laundry_track/providers/user_management_provider.dart';
 import 'package:laundry_track/repositories/auth_repository.dart';
 import 'package:laundry_track/repositories/profile_repository.dart';
 import 'package:laundry_track/repositories/service_repository.dart';
+import 'package:laundry_track/repositories/user_management_repository.dart';
 import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:provider/provider.dart';
@@ -47,6 +49,7 @@ class LaundryTrackApp extends StatefulWidget {
     this.connectivityProvider,
     this.authProvider,
     this.serviceProvider,
+    this.userManagementProvider,
   });
 
   final bool supabaseInitialized;
@@ -54,6 +57,7 @@ class LaundryTrackApp extends StatefulWidget {
   final ConnectivityProvider? connectivityProvider;
   final AuthProvider? authProvider;
   final ServiceProvider? serviceProvider;
+  final UserManagementProvider? userManagementProvider;
 
   @override
   State<LaundryTrackApp> createState() => _LaundryTrackAppState();
@@ -140,6 +144,16 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
           ChangeNotifierProvider<ServiceProvider>(
             create: (_) => ServiceProvider(
               serviceRepository: SupabaseServiceRepository(),
+            ),
+          ),
+        if (widget.userManagementProvider != null)
+          ChangeNotifierProvider<UserManagementProvider>.value(
+            value: widget.userManagementProvider!,
+          )
+        else
+          ChangeNotifierProvider<UserManagementProvider>(
+            create: (_) => UserManagementProvider(
+              userManagementRepository: SupabaseUserManagementRepository(),
             ),
           ),
       ],
