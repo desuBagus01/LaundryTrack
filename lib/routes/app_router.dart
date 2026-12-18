@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:laundry_track/models/user_profile.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
+import 'package:laundry_track/screens/admin/admin_dashboard_screen.dart';
+import 'package:laundry_track/screens/admin/admin_orders_screen.dart';
 import 'package:laundry_track/screens/admin/admin_services_screen.dart';
 import 'package:laundry_track/screens/admin/admin_users_screen.dart';
 import 'package:laundry_track/screens/auth/login_screen.dart';
@@ -13,7 +15,6 @@ import 'package:laundry_track/screens/customer/customer_order_detail_screen.dart
 import 'package:laundry_track/screens/customer/customer_orders_screen.dart';
 import 'package:laundry_track/screens/petugas/petugas_order_detail_screen.dart';
 import 'package:laundry_track/screens/petugas/petugas_orders_screen.dart';
-import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:provider/provider.dart';
@@ -213,12 +214,7 @@ class AppRouter {
       case AppRoutes.adminDashboard:
         return MaterialPageRoute<void>(
           settings: effectiveSettings,
-          builder: (_) => const _RoleHomePlaceholderScreen(
-            expectedRole: UserRole.admin,
-            title: 'Dashboard Admin',
-            placeholderDescription:
-                'Pengelolaan layanan, akun pengguna, dan rekapitulasi transaksi akan diintegrasikan pada T04, T06, dan T08.',
-          ),
+          builder: (_) => const AdminDashboardScreen(),
         );
       case AppRoutes.adminUsers:
         return MaterialPageRoute<void>(
@@ -229,6 +225,11 @@ class AppRouter {
         return MaterialPageRoute<void>(
           settings: effectiveSettings,
           builder: (_) => const AdminServicesScreen(),
+        );
+      case AppRoutes.adminOrders:
+        return MaterialPageRoute<void>(
+          settings: effectiveSettings,
+          builder: (_) => const AdminOrdersScreen(),
         );
       default:
         if (resolved.startsWith(AppRoutes.customerOrderDetailPrefix)) {
@@ -280,127 +281,6 @@ class AppRouter {
     }
     return routeName.startsWith(AppRoutes.customerOrderDetailPrefix) ||
         routeName.startsWith(AppRoutes.petugasOrderDetailPrefix);
-  }
-}
-
-class _RoleHomePlaceholderScreen extends StatelessWidget {
-  const _RoleHomePlaceholderScreen({
-    required this.expectedRole,
-    required this.title,
-    required this.placeholderDescription,
-  });
-
-  final UserRole expectedRole;
-  final String title;
-  final String placeholderDescription;
-
-  Future<void> _logout(BuildContext context) async {
-    final auth = context.read<AuthProvider>();
-    await auth.signOut();
-    if (!context.mounted) return;
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final profile = auth.profile;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          IconButton(
-            tooltip: 'Tentang Aplikasi',
-            onPressed: auth.isSubmitting
-                ? null
-                : () => Navigator.of(context).pushNamed(AppRoutes.about),
-            icon: const Icon(Icons.info_outline_rounded),
-          ),
-          IconButton(
-            tooltip: 'Keluar',
-            onPressed: auth.isSubmitting ? null : () => _logout(context),
-            icon: const Icon(Icons.logout_rounded),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const NetworkErrorBanner(),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: AppTheme.surfaceTintSubtle,
-                            child: Icon(
-                              _iconForRole(expectedRole),
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  profile?.fullName ?? expectedRole.displayName,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  profile?.email ?? '',
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Chip(label: Text(expectedRole.displayName)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  EmptyStateWidget(
-                    icon: _iconForRole(expectedRole),
-                    title: 'Autentikasi ${expectedRole.displayName} Berhasil',
-                    description: placeholderDescription,
-                    actionLabel: auth.isSubmitting
-                        ? 'Keluar...'
-                        : 'Keluar dari Akun',
-                    onAction: auth.isSubmitting
-                        ? () {}
-                        : () => _logout(context),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  IconData _iconForRole(UserRole role) {
-    switch (role) {
-      case UserRole.customer:
-        return Icons.local_laundry_service_outlined;
-      case UserRole.petugas:
-        return Icons.engineering_outlined;
-      case UserRole.admin:
-        return Icons.admin_panel_settings_outlined;
-    }
   }
 }
 

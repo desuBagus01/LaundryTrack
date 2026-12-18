@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:laundry_track/config/supabase_config.dart';
+import 'package:laundry_track/providers/admin_dashboard_provider.dart';
 import 'package:laundry_track/providers/auth_provider.dart';
 import 'package:laundry_track/providers/connectivity_provider.dart';
 import 'package:laundry_track/providers/handover_proof_provider.dart';
@@ -9,6 +10,7 @@ import 'package:laundry_track/providers/payment_provider.dart';
 import 'package:laundry_track/providers/petugas_order_provider.dart';
 import 'package:laundry_track/providers/service_provider.dart';
 import 'package:laundry_track/providers/user_management_provider.dart';
+import 'package:laundry_track/repositories/admin_report_repository.dart';
 import 'package:laundry_track/repositories/auth_repository.dart';
 import 'package:laundry_track/repositories/location_repository.dart';
 import 'package:laundry_track/repositories/order_repository.dart';
@@ -65,6 +67,7 @@ class LaundryTrackApp extends StatefulWidget {
     this.petugasOrderProvider,
     this.paymentProvider,
     this.handoverProofProvider,
+    this.adminDashboardProvider,
   });
 
   final bool supabaseInitialized;
@@ -78,6 +81,7 @@ class LaundryTrackApp extends StatefulWidget {
   final PetugasOrderProvider? petugasOrderProvider;
   final PaymentProvider? paymentProvider;
   final HandoverProofProvider? handoverProofProvider;
+  final AdminDashboardProvider? adminDashboardProvider;
 
   @override
   State<LaundryTrackApp> createState() => _LaundryTrackAppState();
@@ -224,6 +228,16 @@ class _LaundryTrackAppState extends State<LaundryTrackApp> {
           ChangeNotifierProvider<HandoverProofProvider>(
             create: (_) => HandoverProofProvider(
               storageRepository: SupabaseStorageRepository(),
+            ),
+          ),
+        if (widget.adminDashboardProvider != null)
+          ChangeNotifierProvider<AdminDashboardProvider>.value(
+            value: widget.adminDashboardProvider!,
+          )
+        else
+          ChangeNotifierProvider<AdminDashboardProvider>(
+            create: (_) => AdminDashboardProvider(
+              repository: SupabaseAdminReportRepository(),
             ),
           ),
       ],
