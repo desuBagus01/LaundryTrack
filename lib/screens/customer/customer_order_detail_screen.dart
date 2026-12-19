@@ -10,6 +10,9 @@ import 'package:laundry_track/repositories/customer_order_repository.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/handover_proof_viewer.dart';
+import 'package:laundry_track/widgets/laundry_brand_visuals.dart';
+import 'package:laundry_track/widgets/laundry_character_illustration.dart';
+import 'package:laundry_track/widgets/laundry_ui_components.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:laundry_track/widgets/order_status_badge.dart';
 import 'package:laundry_track/widgets/payment_status_section.dart';
@@ -118,8 +121,9 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
     final customerProfile = context.watch<AuthProvider>().profile;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Pesanan'),
+      appBar: LaundryAppBar(
+        title: 'Detail Pesanan',
+        subtitle: 'Status pengerjaan, biaya, & bukti serah terima',
         actions: [
           ListenableBuilder(
             listenable: provider,
@@ -163,19 +167,8 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
     final detail = provider.selectedOrder;
 
     if (provider.isLoadingDetail && detail == null) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.8),
-            ),
-            SizedBox(height: 12),
-            Text('Memuat detail pesanan...'),
-          ],
-        ),
+      return const LaundryLoadingSkeleton(
+        message: 'Memuat detail pesanan...',
       );
     }
 
@@ -307,59 +300,92 @@ class _OrderOverviewCard extends StatelessWidget {
     final hasCustomerNotes =
         order.customerNotes != null && order.customerNotes!.isNotEmpty;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.borderColor),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              gradient: AppTheme.brandGradient,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(19)),
+            ),
+            child: Row(
               children: [
-                Text('Informasi Pesanan', style: textTheme.titleLarge),
-                OrderStatusBadge(
-                  status: order.status,
-                  deliveryMethod: order.deliveryMethod,
+                LaundryCharacterIllustration(
+                  pose: order.status == OrderStatus.selesai
+                      ? LaundryCharacterPose.success
+                      : LaundryCharacterPose.checkingOrder,
+                  size: 68,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Informasi Pesanan',
+                        style: textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      OrderStatusBadge(
+                        status: order.status,
+                        deliveryMethod: order.deliveryMethod,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            _InfoRow(label: 'ID Pesanan', value: order.id),
-            const SizedBox(height: 8),
-            _InfoRow(
-              label: 'Tanggal Pesan',
-              value: formatOrderDateTime(order.createdAt),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _InfoRow(label: 'ID Pesanan', value: order.id),
+                const SizedBox(height: 8),
+                _InfoRow(
+                  label: 'Tanggal Pesan',
+                  value: formatOrderDateTime(order.createdAt),
+                ),
+                if (customerName != null && customerName!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  _InfoRow(label: 'Pemesan', value: customerName!),
+                ],
+                const SizedBox(height: 8),
+                _InfoRow(
+                  label: 'Metode Layanan',
+                  value: order.deliveryMethod.label,
+                ),
+                if (hasAddress) ...[
+                  const SizedBox(height: 8),
+                  _InfoRow(label: 'Alamat', value: order.address!),
+                ],
+                if (hasCoords) ...[
+                  const SizedBox(height: 8),
+                  _InfoRow(
+                    label: 'Koordinat GPS',
+                    value:
+                        '${order.latitude!.toStringAsFixed(6)}, ${order.longitude!.toStringAsFixed(6)}',
+                  ),
+                ],
+                if (hasCustomerNotes) ...[
+                  const SizedBox(height: 8),
+                  _InfoRow(label: 'Catatan Anda', value: order.customerNotes!),
+                ],
+              ],
             ),
-            if (customerName != null && customerName!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              _InfoRow(label: 'Pemesan', value: customerName!),
-            ],
-            const SizedBox(height: 8),
-            _InfoRow(
-              label: 'Metode Layanan',
-              value: order.deliveryMethod.label,
-            ),
-            if (hasAddress) ...[
-              const SizedBox(height: 8),
-              _InfoRow(label: 'Alamat', value: order.address!),
-            ],
-            if (hasCoords) ...[
-              const SizedBox(height: 8),
-              _InfoRow(
-                label: 'Koordinat GPS',
-                value:
-                    '${order.latitude!.toStringAsFixed(6)}, ${order.longitude!.toStringAsFixed(6)}',
-              ),
-            ],
-            if (hasCustomerNotes) ...[
-              const SizedBox(height: 8),
-              _InfoRow(label: 'Catatan Anda', value: order.customerNotes!),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -476,36 +502,90 @@ class _OrderTrackingTimelineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final steps = orderTrackingStepsFor(deliveryMethod);
     final currentIndex = steps.indexOf(currentStatus);
+    final progressValue = currentIndex < 0
+        ? 0.0
+        : (currentIndex + 1) / steps.length;
+    final reducedMotion = prefersReducedMotion(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Pelacakan Status Pesanan', style: textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              deliveryMethod == DeliveryMethod.ambilSendiri
-                  ? 'Alur pengambilan sendiri di toko (tanpa tahap pengantaran).'
-                  : 'Alur pengantaran oleh Petugas ke lokasi Anda.',
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 14),
-            for (var i = 0; i < steps.length; i++)
-              _TimelineStepRow(
-                label: resolveOrderStatusVisual(
-                  status: steps[i],
-                  deliveryMethod: deliveryMethod,
-                ).label,
-                isCompleted: currentIndex != -1 && i < currentIndex,
-                isActive: i == currentIndex,
-                isNext: currentIndex != -1 && i == currentIndex + 1,
-                isLast: i == steps.length - 1,
+    return LaundryCard(
+      withShadow: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Pelacakan Status Pesanan',
+                  style: textTheme.titleLarge,
+                ),
               ),
-          ],
-        ),
+              if (currentIndex >= 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.lightBlueColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Tahap ${currentIndex + 1}/${steps.length}',
+                    style: AppTheme.tabular(
+                      textTheme.labelSmall?.copyWith(
+                        color: AppTheme.primaryDarkColor,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            deliveryMethod == DeliveryMethod.ambilSendiri
+                ? 'Alur pengambilan sendiri di toko (tanpa tahap pengantaran).'
+                : 'Alur pengantaran oleh Petugas ke lokasi Anda.',
+            style: textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                begin: reducedMotion ? progressValue : 0.0,
+                end: progressValue,
+              ),
+              duration: reducedMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 520),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) {
+                return LinearProgressIndicator(
+                  value: value,
+                  minHeight: 7,
+                  backgroundColor: AppTheme.lightBlueColor,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppTheme.secondaryColor,
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+          for (var i = 0; i < steps.length; i++)
+            _TimelineStepRow(
+              label: resolveOrderStatusVisual(
+                status: steps[i],
+                deliveryMethod: deliveryMethod,
+              ).label,
+              isCompleted: currentIndex != -1 && i < currentIndex,
+              isActive: i == currentIndex,
+              isNext: currentIndex != -1 && i == currentIndex + 1,
+              isLast: i == steps.length - 1,
+            ),
+        ],
       ),
     );
   }

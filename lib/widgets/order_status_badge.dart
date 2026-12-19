@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:laundry_track/models/order.dart';
 import 'package:laundry_track/theme/app_theme.dart';
+import 'package:laundry_track/widgets/laundry_brand_visuals.dart';
 
 /// Kategori visual status pesanan agar status aktif, selesai, ditolak, dan
 /// tidak dikenal memiliki pembedaan warna dan ikon yang konsisten.
@@ -178,9 +179,12 @@ OrderStatusVisual resolveOrderStatusVisual({
   }
 }
 
+/// Alias Global Design System untuk [OrderStatusBadge].
+typedef LaundryStatusBadge = OrderStatusBadge;
+
 /// Badge visual status pesanan yang mendukung 10 status resmi PRD 6.3,
-/// penyesuaian label `Siap Diambil` / `Siap Diantar`, dan fallback aman untuk
-/// nilai status yang tidak dikenal.
+/// penyesuaian label `Siap Diambil` / `Siap Diantar`, transisi status halus,
+/// dan fallback aman untuk nilai status yang tidak dikenal.
 class OrderStatusBadge extends StatelessWidget {
   const OrderStatusBadge({
     super.key,
@@ -197,13 +201,18 @@ class OrderStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reducedMotion = prefersReducedMotion(context);
     final visual = resolveOrderStatusVisual(
       status: status,
       rawStatus: rawStatus,
       deliveryMethod: deliveryMethod,
     );
 
-    return Container(
+    return AnimatedContainer(
+      duration: reducedMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 10 : 12,
         vertical: compact ? 5 : 6,
@@ -225,13 +234,19 @@ class OrderStatusBadge extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(
-              visual.label,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: visual.foregroundColor,
-                fontSize: compact ? 12 : 13,
-                fontWeight: FontWeight.w700,
+            child: AnimatedSwitcher(
+              duration: reducedMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              child: Text(
+                visual.label,
+                key: ValueKey<String>(visual.label),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: visual.foregroundColor,
+                  fontSize: compact ? 12 : 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

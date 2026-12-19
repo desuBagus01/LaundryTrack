@@ -5,7 +5,9 @@ import 'package:laundry_track/providers/user_management_provider.dart';
 import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
+import 'package:laundry_track/widgets/laundry_character_illustration.dart';
 import 'package:laundry_track/widgets/laundry_track_logo.dart';
+import 'package:laundry_track/widgets/laundry_ui_components.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:provider/provider.dart';
 
@@ -160,8 +162,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final filteredUsers = provider.filteredUsers;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kelola Pengguna'),
+      appBar: LaundryAppBar(
+        title: 'Kelola Pengguna',
+        subtitle: 'Akun Customer & Petugas Laundry',
         actions: [
           IconButton(
             tooltip: 'Muat Ulang Pengguna',
@@ -211,19 +214,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     required String? currentAdminId,
   }) {
     if (provider.isLoading && users.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.8),
-            ),
-            SizedBox(height: 12),
-            Text('Memuat daftar pengguna...'),
-          ],
-        ),
+      return const LaundryLoadingSkeleton(
+        message: 'Memuat daftar pengguna...',
       );
     }
 
@@ -397,39 +389,62 @@ class _AdminUsersHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const LaundryTrackLogo(size: 46),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Kelola Pengguna', style: textTheme.titleLarge),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Kelola akun Customer dan Petugas Laundry, tambah akun Petugas baru, serta atur status aktif.',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
+                child: const LaundryTrackLogo(size: 36),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kelola Pengguna',
+                      style: textTheme.titleLarge?.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Kelola akun Customer dan Petugas Laundry, tambah akun Petugas baru, serta atur status aktif.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.92),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const LaundryCharacterIllustration(
+                pose: LaundryCharacterPose.info,
+                size: 60,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: isBusy ? null : onAddPetugas,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppTheme.primaryDarkColor,
             ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: isBusy ? null : onAddPetugas,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: const Text('Tambah Petugas'),
-            ),
-          ],
-        ),
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            label: const Text('Tambah Petugas'),
+          ),
+        ],
       ),
     );
   }

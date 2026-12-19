@@ -12,7 +12,10 @@ import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/handover_proof_viewer.dart';
+import 'package:laundry_track/widgets/laundry_brand_visuals.dart';
+import 'package:laundry_track/widgets/laundry_character_illustration.dart';
 import 'package:laundry_track/widgets/laundry_track_logo.dart';
+import 'package:laundry_track/widgets/laundry_ui_components.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:laundry_track/widgets/order_status_badge.dart';
 import 'package:provider/provider.dart';
@@ -45,6 +48,8 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     ...OrderStatus.values,
   ];
 
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   AdminDashboardProvider? _provider;
   bool _ownsProvider = false;
   bool _hasRequestedInitialLoad = false;
@@ -100,6 +105,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     if (_ownsProvider) {
       _provider?.dispose();
     }
@@ -125,7 +131,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
 
   Future<void> _openOrderDetail(AdminOrderSummary summary) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      LaundryPageTransition.route<void>(
         builder: (_) => _AdminOrderDetailPage(
           orderId: summary.order.id,
           provider: _provider!,
@@ -169,8 +175,9 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     final provider = _provider!;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pemantauan Pesanan'),
+      appBar: LaundryAppBar(
+        title: 'Pemantauan Pesanan',
+        subtitle: 'Pantau seluruh pesanan & pembayaran',
         actions: [
           ListenableBuilder(
             listenable: provider,
@@ -221,22 +228,21 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     required AdminDashboardProvider provider,
   }) {
     final allOrders = provider.orders;
-    final filteredOrders = provider.filteredOrders;
+    final query = _searchQuery.trim().toLowerCase();
+    final filteredOrders = query.isEmpty
+        ? provider.filteredOrders
+        : provider.filteredOrders.where((summary) {
+            final idMatch = summary.order.id.toLowerCase().contains(query);
+            final nameMatch = (summary.customer?.fullName ?? '')
+                .toLowerCase()
+                .contains(query);
+            return idMatch || nameMatch;
+          }).toList();
+    final reducedMotion = prefersReducedMotion(context);
 
     if (provider.isLoadingOrders && allOrders.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.8),
-            ),
-            SizedBox(height: 12),
-            Text('Memuat daftar pesanan...'),
-          ],
-        ),
+      return const LaundryLoadingSkeleton(
+        message: 'Memuat daftar pesanan...',
       );
     }
 
@@ -327,6 +333,26 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
         children: [
           _AdminOrdersHeaderCard(totalCount: allOrders.length),
           const SizedBox(height: 12),
+          TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _searchQuery = value),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Cari ID pesanan atau nama customer...',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'Hapus pencarian',
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                      icon: const Icon(Icons.close_rounded),
+                    )
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 12),
           _AdminOrderFilterBar(
             options: _filterOptions,
             selected: provider.selectedStatusFilter,
@@ -340,32 +366,51 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             ),
           ],
           const SizedBox(height: 14),
-          if (filteredOrders.isEmpty)
-            EmptyStateWidget(
-              icon: Icons.filter_list_off_rounded,
-              title: 'Tidak Ada Pesanan pada Filter Ini',
-              description:
-                  'Belum ada pesanan dengan status yang dipilih. Tampilkan semua pesanan untuk melihat daftar lengkap.',
-              actionLabel: 'Tampilkan Semua',
-              onAction: () => provider.filterOrders(null),
-            )
-          else
-            for (var i = 0; i < filteredOrders.length; i++) ...[
-              _AdminOrderCard(
-                summary: filteredOrders[i],
-                isDeletingThis:
-                    provider.isDeletingOrder &&
-                    provider.deletingOrderId == filteredOrders[i].order.id,
-                isAnyDeleting: provider.isDeletingOrder,
-                onTap: () => _openOrderDetail(filteredOrders[i]),
-                onDeletePressed: filteredOrders[i].canDeleteEmptyOrder
-                    ? () => _confirmAndDeleteEmptyOrder(
-                        filteredOrders[i].order.id,
-                      )
-                    : null,
-              ),
-              if (i < filteredOrders.length - 1) const SizedBox(height: 12),
-            ],
+          AnimatedSwitcher(
+            duration: reducedMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            child: filteredOrders.isEmpty
+                ? EmptyStateWidget(
+                    key: const ValueKey<String>('admin-orders-filter-empty'),
+                    icon: Icons.filter_list_off_rounded,
+                    title: 'Tidak Ada Pesanan pada Filter Ini',
+                    description:
+                        'Belum ada pesanan yang cocok dengan filter atau kata kunci pencarian.',
+                    actionLabel: 'Tampilkan Semua',
+                    onAction: () {
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                      provider.filterOrders(null);
+                    },
+                  )
+                : Column(
+                    key: ValueKey<String>(
+                      'admin-orders-${provider.selectedStatusFilter?.value ?? "all"}-$query-${filteredOrders.length}',
+                    ),
+                    children: [
+                      for (var i = 0; i < filteredOrders.length; i++) ...[
+                        _AdminOrderCard(
+                          summary: filteredOrders[i],
+                          isDeletingThis:
+                              provider.isDeletingOrder &&
+                              provider.deletingOrderId ==
+                                  filteredOrders[i].order.id,
+                          isAnyDeleting: provider.isDeletingOrder,
+                          onTap: () => _openOrderDetail(filteredOrders[i]),
+                          onDeletePressed:
+                              filteredOrders[i].canDeleteEmptyOrder
+                              ? () => _confirmAndDeleteEmptyOrder(
+                                  filteredOrders[i].order.id,
+                                )
+                              : null,
+                        ),
+                        if (i < filteredOrders.length - 1)
+                          const SizedBox(height: 12),
+                      ],
+                    ],
+                  ),
+          ),
         ],
       ),
     );
@@ -410,28 +455,49 @@ class _AdminOrdersHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            const LaundryTrackLogo(size: 46),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Semua Pesanan & Transaksi', style: textTheme.titleLarge),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Total $totalCount pesanan. Pemantauan bersifat read-only kecuali hapus pesanan kosong Menunggu Konfirmasi.',
-                    style: textTheme.bodyMedium,
-                  ),
-                ],
-              ),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
             ),
-          ],
-        ),
+            child: const LaundryTrackLogo(size: 38),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Semua Pesanan & Transaksi',
+                  style: textTheme.titleLarge?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Total $totalCount pesanan. Pemantauan bersifat read-only kecuali hapus pesanan kosong Menunggu Konfirmasi.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          const LaundryCharacterIllustration(
+            pose: LaundryCharacterPose.checkingOrder,
+            size: 72,
+          ),
+        ],
       ),
     );
   }
@@ -461,6 +527,12 @@ class _AdminOrderFilterBar extends StatelessWidget {
             child: ChoiceChip(
               label: Text(label),
               selected: isSelected,
+              selectedColor: AppTheme.primaryColor,
+              labelStyle: TextStyle(
+                color: isSelected ? Colors.white : AppTheme.primaryDarkColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
               onSelected: (_) => onSelected(status),
             ),
           );

@@ -13,6 +13,9 @@ import 'package:laundry_track/repositories/order_repository.dart';
 import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
+import 'package:laundry_track/widgets/laundry_brand_visuals.dart';
+import 'package:laundry_track/widgets/laundry_character_illustration.dart';
+import 'package:laundry_track/widgets/laundry_ui_components.dart';
 import 'package:laundry_track/widgets/location_picker_section.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:provider/provider.dart';
@@ -306,8 +309,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         : Listenable.merge(<Listenable>[draft, locationProv]);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Buat Pesanan'),
+      appBar: const LaundryAppBar(
+        title: 'Buat Pesanan',
+        subtitle: 'Lengkapi layanan, metode, dan estimasi total',
       ),
       body: SafeArea(
         child: Column(
@@ -315,7 +319,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             const NetworkErrorBanner(),
             Expanded(
               child: _isPreparingNewOrderSession
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const LaundryLoadingSkeleton(
+                      message: 'Menyiapkan form pesanan...',
+                    )
                   : AnimatedBuilder(
                       animation: listenable,
                       builder: (context, _) {
@@ -336,48 +342,109 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                           );
                         }
 
-                  return Form(
-                    key: _formKey,
-                    child: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        _ServiceCatalogSection(
-                          serviceProvider: serviceProv,
-                          draftProvider: draft,
-                          onRetry: _reloadServices,
-                          formatQty: _formatQty,
-                        ),
-                        const SizedBox(height: 16),
-                        _DraftItemsSection(
-                          draftProvider: draft,
-                          formatQty: _formatQty,
-                          onEditQuantity: _editItemQuantity,
-                        ),
-                        const SizedBox(height: 16),
-                        _DeliveryMethodSection(
-                          draftProvider: draft,
-                          locationProvider: locationProv,
-                        ),
-                        const SizedBox(height: 16),
-                        _CustomerNotesSection(
-                          controller: _notesController,
-                          enabled: !draft.isSubmitting && !draft.isDraftLocked,
-                          onChanged: draft.updateCustomerNotes,
-                        ),
-                        const SizedBox(height: 16),
-                        _OrderSummarySection(
-                          draftProvider: draft,
-                          onSubmit: _submitOrder,
-                        ),
-                        const SizedBox(height: 24),
-                      ],
+                        return Form(
+                          key: _formKey,
+                          child: ListView(
+                            padding: const EdgeInsets.all(16),
+                            children: [
+                              _CreateOrderHeroCard(
+                                itemCount: draft.itemCount,
+                                estimatedTotal: draft.estimatedTotal,
+                              ),
+                              const SizedBox(height: 16),
+                              _ServiceCatalogSection(
+                                serviceProvider: serviceProv,
+                                draftProvider: draft,
+                                onRetry: _reloadServices,
+                                formatQty: _formatQty,
+                              ),
+                              const SizedBox(height: 16),
+                              _DraftItemsSection(
+                                draftProvider: draft,
+                                formatQty: _formatQty,
+                                onEditQuantity: _editItemQuantity,
+                              ),
+                              const SizedBox(height: 16),
+                              _DeliveryMethodSection(
+                                draftProvider: draft,
+                                locationProvider: locationProv,
+                              ),
+                              const SizedBox(height: 16),
+                              _CustomerNotesSection(
+                                controller: _notesController,
+                                enabled:
+                                    !draft.isSubmitting &&
+                                    !draft.isDraftLocked,
+                                onChanged: draft.updateCustomerNotes,
+                              ),
+                              const SizedBox(height: 16),
+                              _OrderSummarySection(
+                                draftProvider: draft,
+                                onSubmit: _submitOrder,
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CreateOrderHeroCard extends StatelessWidget {
+  const _CreateOrderHeroCard({
+    required this.itemCount,
+    required this.estimatedTotal,
+  });
+
+  final int itemCount;
+  final double estimatedTotal;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Row(
+        children: [
+          const LaundryCharacterIllustration(
+            pose: LaundryCharacterPose.helping,
+            size: 74,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Buat Pesanan Baru',
+                  style: textTheme.titleLarge?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  itemCount == 0
+                      ? 'Pilih layanan laundry dan tentukan estimasi berat atau jumlahnya.'
+                      : '$itemCount layanan terpilih • Estimasi ${formatRupiah(estimatedTotal)}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -514,56 +581,84 @@ class _SelectableServiceRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final hasDescription =
         service.description != null && service.description!.isNotEmpty;
+    final isSelected = qtyInDraft > 0;
+    final reducedMotion = prefersReducedMotion(context);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(service.name, style: textTheme.titleMedium),
-              if (hasDescription) ...[
-                const SizedBox(height: 2),
-                Text(service.description!, style: textTheme.bodyMedium),
-              ],
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    '${formatRupiah(service.price)} / ${service.unit}',
-                    style: textTheme.bodyLarge?.copyWith(
-                      color: AppTheme.primaryDarkColor,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (qtyInDraft > 0)
-                    Chip(
-                      label: Text(
-                        'Di draft: ${formatQty(qtyInDraft)} ${service.unit}',
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
+    return AnimatedContainer(
+      duration: reducedMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isSelected ? AppTheme.lightBlueColor : const Color(0xFFF8FBFF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isSelected ? AppTheme.primaryColor : AppTheme.borderColor,
+          width: isSelected ? 1.4 : 1,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(service.name, style: textTheme.titleMedium),
+                if (hasDescription) ...[
+                  const SizedBox(height: 2),
+                  Text(service.description!, style: textTheme.bodyMedium),
                 ],
-              ),
-            ],
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${formatRupiah(service.price)} / ${service.unit}',
+                      style: AppTheme.tabular(
+                        textTheme.bodyLarge?.copyWith(
+                          color: AppTheme.primaryDarkColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    AnimatedSwitcher(
+                      duration: reducedMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      child: isSelected
+                          ? Chip(
+                              key: ValueKey<String>(
+                                'draft-chip-${service.id}-$qtyInDraft',
+                              ),
+                              label: Text(
+                                'Di draft: ${formatQty(qtyInDraft)} ${service.unit}',
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        FilledButton.icon(
-          onPressed: enabled ? onAdd : null,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            onPressed: enabled ? onAdd : null,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Tambah'),
           ),
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: const Text('Tambah'),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -864,15 +959,19 @@ class _DeliveryOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final reducedMotion = prefersReducedMotion(context);
 
     return InkWell(
       onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: reducedMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? AppTheme.surfaceTintSubtle : AppTheme.surfaceColor,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? AppTheme.lightBlueColor : AppTheme.surfaceColor,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected ? AppTheme.primaryColor : AppTheme.borderColor,
             width: selected ? 1.6 : 1,
@@ -1001,10 +1100,18 @@ class _OrderSummarySection extends StatelessWidget {
                 Expanded(
                   child: Text('Estimasi Total', style: textTheme.titleMedium),
                 ),
-                Text(
-                  formatRupiah(draftProvider.estimatedTotal),
-                  style: textTheme.headlineSmall?.copyWith(
-                    color: AppTheme.primaryDarkColor,
+                AnimatedSwitcher(
+                  duration: prefersReducedMotion(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  child: Text(
+                    formatRupiah(draftProvider.estimatedTotal),
+                    key: ValueKey<double>(draftProvider.estimatedTotal),
+                    style: AppTheme.tabular(
+                      textTheme.headlineSmall?.copyWith(
+                        color: AppTheme.primaryDarkColor,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -1127,6 +1234,7 @@ class _SubmittedOrderSummaryView extends StatelessWidget {
       children: [
         EmptyStateWidget(
           icon: Icons.check_circle_outline_rounded,
+          characterPose: LaundryCharacterPose.success,
           title: 'Pesanan Berhasil Dikirim',
           description:
               'Pesanan Anda tercatat dengan status "${order.status.value}". '

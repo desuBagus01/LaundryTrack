@@ -1041,8 +1041,14 @@ void main() {
               await pumpAndSettleWithMedia();
             }
 
+            Future<void> pumpLoginScreenFrames() async {
+              for (var i = 0; i < 12; i++) {
+                await tester.pump(const Duration(milliseconds: 100));
+              }
+            }
+
             await tester.pumpWidget(app);
-            await tester.pumpAndSettle();
+            await pumpLoginScreenFrames();
 
             // 1. Login sebagai Customer A
             expect(find.byType(LoginScreen), findsOneWidget);
@@ -1103,7 +1109,7 @@ void main() {
 
             // Logout Customer A
             await tester.tap(find.byIcon(Icons.logout_rounded));
-            await tester.pumpAndSettle();
+            await pumpLoginScreenFrames();
             expect(find.byType(LoginScreen), findsOneWidget);
 
             // 3. Login sebagai Customer B -> pastikan data pesanan Customer A TIDAK bocor!
@@ -1131,7 +1137,7 @@ void main() {
             expect(find.text('Belum Ada Pesanan'), findsOneWidget);
 
             await tester.tap(find.byIcon(Icons.logout_rounded));
-            await tester.pumpAndSettle();
+            await pumpLoginScreenFrames();
 
             // 4. Login sebagai Petugas -> proses pesanan Customer A sampai Selesai
             await tester.enterText(
@@ -1249,7 +1255,7 @@ void main() {
             await tester.pageBack();
             await tester.pumpAndSettle();
             await tester.tap(find.byIcon(Icons.logout_rounded));
-            await tester.pumpAndSettle();
+            await pumpLoginScreenFrames();
 
             // 5. Login kembali sebagai Customer A -> cek status Selesai, Sudah Dibayar, & Bukti Foto
             await tester.enterText(
@@ -1286,7 +1292,7 @@ void main() {
             await tester.pageBack();
             await tester.pumpAndSettle();
             await tester.tap(find.byIcon(Icons.logout_rounded));
-            await tester.pumpAndSettle();
+            await pumpLoginScreenFrames();
 
             // 6. Login sebagai Admin -> Dashboard, Layanan, Pengguna, & Pemantauan Pesanan
             await tester.enterText(

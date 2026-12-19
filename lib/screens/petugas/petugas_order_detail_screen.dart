@@ -12,6 +12,9 @@ import 'package:laundry_track/repositories/petugas_order_repository.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
 import 'package:laundry_track/widgets/handover_proof_upload_section.dart';
+import 'package:laundry_track/widgets/laundry_brand_visuals.dart';
+import 'package:laundry_track/widgets/laundry_character_illustration.dart';
+import 'package:laundry_track/widgets/laundry_ui_components.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:laundry_track/widgets/open_maps_button.dart';
 import 'package:laundry_track/widgets/order_status_badge.dart';
@@ -306,8 +309,8 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
     final provider = _orderProvider!;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Pesanan Petugas'),
+      appBar: LaundryAppBar(
+        title: 'Detail Pesanan Petugas',
         actions: [
           ListenableBuilder(
             listenable: provider,
@@ -345,19 +348,8 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
     final detail = provider.selectedOrder;
 
     if (provider.isLoadingDetail && detail == null) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.8),
-            ),
-            SizedBox(height: 12),
-            Text('Memuat detail pesanan...'),
-          ],
-        ),
+      return const LaundryLoadingSkeleton(
+        message: 'Memuat detail pesanan...',
       );
     }
 
@@ -431,7 +423,7 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
       onRefresh: _reloadDetail,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         children: [
           if (provider.actionErrorMessage != null) ...[
             _InlineFeedbackBanner(
@@ -439,19 +431,19 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
               isError: true,
               onDismiss: provider.clearActionMessages,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
           ],
           _OrderOverviewCard(order: order),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _CustomerInfoCard(
             order: order,
             customer: detail.customer,
             locationProvider: widget.locationProvider,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           if (order.status == OrderStatus.ditolak) ...[
             _RejectedOrderCard(rejectionReason: order.rejectionReason),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
           ] else ...[
             _OperationalActionsCard(
               detail: detail,
@@ -460,15 +452,15 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
               onReject: () => _handleRejectOrder(detail),
               onAdvanceStatus: (next) => _handleAdvanceStatus(detail, next),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             _StatusFlowCard(
               currentStatus: order.status,
               deliveryMethod: order.deliveryMethod,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
           ],
           _OrderItemsCard(items: detail.items),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _WeighingSectionCard(
             key: ValueKey<String>(
               'weigh-${order.id}-${order.status.value}-${order.updatedAt?.millisecondsSinceEpoch ?? 0}',
@@ -478,9 +470,9 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
             onSaveQuantities: (quantities) =>
                 _handleSaveQuantities(detail, quantities),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _OrderTotalCard(order: order),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _StaffNotesEditorCard(
             key: ValueKey<String>(
               'notes-${order.id}-${order.staffNotes ?? ''}-${order.status.value}',
@@ -490,7 +482,7 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
             isOperating: provider.isOperating,
             onSave: (notes) => _handleSaveStaffNotes(detail, notes),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           widget.paymentSection ??
               PaymentStatusSection.petugas(
                 orderId: order.id,
@@ -500,7 +492,7 @@ class _PetugasOrderDetailScreenState extends State<PetugasOrderDetailScreen> {
                 provider: widget.paymentProvider,
                 onPaymentConfirmed: _reloadDetail,
               ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           widget.handoverProofSection ??
               HandoverProofUploadSection(
                 orderId: order.id,
@@ -580,46 +572,81 @@ class _OrderOverviewCard extends StatelessWidget {
     final hasCustomerNotes =
         order.customerNotes != null && order.customerNotes!.isNotEmpty;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.borderColor),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: const BoxDecoration(
+              gradient: AppTheme.brandGradient,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(17)),
+            ),
+            child: Row(
               children: [
-                Text('Informasi Pesanan', style: textTheme.titleLarge),
-                OrderStatusBadge(
-                  status: order.status,
-                  deliveryMethod: order.deliveryMethod,
+                LaundryCharacterIllustration(
+                  pose: order.status == OrderStatus.selesai
+                      ? LaundryCharacterPose.success
+                      : LaundryCharacterPose.checkingOrder,
+                  size: 50,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Informasi Pesanan',
+                        style: textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      OrderStatusBadge(
+                        status: order.status,
+                        deliveryMethod: order.deliveryMethod,
+                        compact: true,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            _InfoRow(label: 'ID Pesanan', value: order.id),
-            const SizedBox(height: 8),
-            _InfoRow(
-              label: 'Tanggal Pesan',
-              value: formatOrderDateTime(order.createdAt),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _InfoRow(label: 'ID Pesanan', value: order.id),
+                const SizedBox(height: 6),
+                _InfoRow(
+                  label: 'Tanggal Pesan',
+                  value: formatOrderDateTime(order.createdAt),
+                ),
+                const SizedBox(height: 6),
+                _InfoRow(
+                  label: 'Metode Layanan',
+                  value: order.deliveryMethod.label,
+                ),
+                const SizedBox(height: 6),
+                _InfoRow(
+                  label: 'Catatan Customer',
+                  value: hasCustomerNotes
+                      ? order.customerNotes!
+                      : 'Tidak ada catatan dari Customer.',
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            _InfoRow(
-              label: 'Metode Layanan',
-              value: order.deliveryMethod.label,
-            ),
-            const SizedBox(height: 8),
-            _InfoRow(
-              label: 'Catatan Customer',
-              value: hasCustomerNotes
-                  ? order.customerNotes!
-                  : 'Tidak ada catatan dari Customer.',
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1072,40 +1099,92 @@ class _StatusFlowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final steps = orderTrackingStepsFor(deliveryMethod);
     final currentIndex = steps.indexOf(currentStatus);
+    final progressValue = currentIndex < 0
+        ? 0.0
+        : (currentIndex + 1) / steps.length;
+    final reducedMotion = prefersReducedMotion(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Alur Status Laundry', style: textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              deliveryMethod == DeliveryMethod.ambilSendiri
-                  ? 'Metode Ambil Sendiri: melewati tahap Dalam Pengantaran.'
-                  : 'Metode Diantar Petugas: mewajibkan tahap Dalam Pengantaran.',
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var i = 0; i < steps.length; i++)
-                  _StepChip(
-                    label: resolveOrderStatusVisual(
-                      status: steps[i],
-                      deliveryMethod: deliveryMethod,
-                    ).label,
-                    isCompleted: currentIndex != -1 && i < currentIndex,
-                    isCurrent: i == currentIndex,
+    return LaundryCard(
+      withShadow: true,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('Alur Status Laundry', style: textTheme.titleLarge),
+              ),
+              if (currentIndex >= 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
                   ),
-              ],
+                  decoration: BoxDecoration(
+                    color: AppTheme.lightBlueColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Tahap ${currentIndex + 1}/${steps.length}',
+                    style: AppTheme.tabular(
+                      textTheme.labelSmall?.copyWith(
+                        color: AppTheme.primaryDarkColor,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            deliveryMethod == DeliveryMethod.ambilSendiri
+                ? 'Metode Ambil Sendiri: melewati tahap Dalam Pengantaran.'
+                : 'Metode Diantar Petugas: mewajibkan tahap Dalam Pengantaran.',
+            style: textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                begin: reducedMotion ? progressValue : 0.0,
+                end: progressValue,
+              ),
+              duration: reducedMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 500),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) {
+                return LinearProgressIndicator(
+                  value: value,
+                  minHeight: 6,
+                  backgroundColor: AppTheme.lightBlueColor,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppTheme.secondaryColor,
+                  ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < steps.length; i++)
+                _StepChip(
+                  label: resolveOrderStatusVisual(
+                    status: steps[i],
+                    deliveryMethod: deliveryMethod,
+                  ).label,
+                  isCompleted: currentIndex != -1 && i < currentIndex,
+                  isCurrent: i == currentIndex,
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

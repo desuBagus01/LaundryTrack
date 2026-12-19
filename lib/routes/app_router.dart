@@ -16,6 +16,7 @@ import 'package:laundry_track/screens/customer/customer_orders_screen.dart';
 import 'package:laundry_track/screens/petugas/petugas_order_detail_screen.dart';
 import 'package:laundry_track/screens/petugas/petugas_orders_screen.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
+import 'package:laundry_track/widgets/laundry_ui_components.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:provider/provider.dart';
 
@@ -186,52 +187,52 @@ class AppRouter {
           builder: (_) => const LoginScreen(),
         );
       case AppRoutes.register:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const RegisterScreen(),
         );
       case AppRoutes.about:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const AboutScreen(),
         );
       case AppRoutes.customerHome:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const CustomerHomeScreen(),
         );
       case AppRoutes.customerOrderCreate:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const CreateOrderScreen(),
         );
       case AppRoutes.customerOrders:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const CustomerOrdersScreen(),
         );
       case AppRoutes.petugasOrders:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const PetugasOrdersScreen(),
         );
       case AppRoutes.adminDashboard:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const AdminDashboardScreen(),
         );
       case AppRoutes.adminUsers:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const AdminUsersScreen(),
         );
       case AppRoutes.adminServices:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const AdminServicesScreen(),
         );
       case AppRoutes.adminOrders:
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => const AdminOrdersScreen(),
         );
@@ -241,12 +242,12 @@ class AppRouter {
               .substring(AppRoutes.customerOrderDetailPrefix.length)
               .trim();
           if (orderId.isNotEmpty) {
-            return MaterialPageRoute<void>(
+            return LaundryPageTransition.route<void>(
               settings: effectiveSettings,
               builder: (_) => CustomerOrderDetailScreen(orderId: orderId),
             );
           }
-          return MaterialPageRoute<void>(
+          return LaundryPageTransition.route<void>(
             settings: effectiveSettings,
             builder: (_) => _UnknownRouteScreen(routeName: resolved),
           );
@@ -256,23 +257,23 @@ class AppRouter {
               .substring(AppRoutes.petugasOrderDetailPrefix.length)
               .trim();
           if (orderId.isNotEmpty) {
-            return MaterialPageRoute<void>(
+            return LaundryPageTransition.route<void>(
               settings: effectiveSettings,
               builder: (_) => PetugasOrderDetailScreen(orderId: orderId),
             );
           }
-          return MaterialPageRoute<void>(
+          return LaundryPageTransition.route<void>(
             settings: effectiveSettings,
             builder: (_) => _UnknownRouteScreen(routeName: resolved),
           );
         }
         if (_isPlannedRoute(resolved)) {
-          return MaterialPageRoute<void>(
+          return LaundryPageTransition.route<void>(
             settings: effectiveSettings,
             builder: (_) => _RoutePlaceholderScreen(routeName: resolved),
           );
         }
-        return MaterialPageRoute<void>(
+        return LaundryPageTransition.route<void>(
           settings: effectiveSettings,
           builder: (_) => _UnknownRouteScreen(routeName: resolved),
         );

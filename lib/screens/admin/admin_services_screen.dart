@@ -5,7 +5,10 @@ import 'package:laundry_track/providers/service_provider.dart';
 import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
+import 'package:laundry_track/widgets/laundry_brand_visuals.dart';
+import 'package:laundry_track/widgets/laundry_character_illustration.dart';
 import 'package:laundry_track/widgets/laundry_track_logo.dart';
+import 'package:laundry_track/widgets/laundry_ui_components.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:provider/provider.dart';
 
@@ -137,8 +140,8 @@ class _AdminServicesScreenState extends State<AdminServicesScreen> {
     final services = serviceProvider.services;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kelola Layanan'),
+      appBar: LaundryAppBar(
+        title: 'Kelola Layanan',
         actions: [
           IconButton(
             tooltip: 'Muat Ulang Layanan',
@@ -185,19 +188,8 @@ class _AdminServicesScreenState extends State<AdminServicesScreen> {
     required List<LaundryService> services,
   }) {
     if (serviceProvider.isLoading && services.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.8),
-            ),
-            SizedBox(height: 12),
-            Text('Memuat daftar layanan...'),
-          ],
-        ),
+      return const LaundryLoadingSkeleton(
+        message: 'Memuat daftar layanan...',
       );
     }
 
@@ -287,19 +279,19 @@ class _AdminServicesScreenState extends State<AdminServicesScreen> {
       onRefresh: _refreshServices,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         children: [
           _AdminHeaderCard(
             isBusy: serviceProvider.isSubmitting,
             onAddService: () => _openServiceForm(),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           _AdminServiceSummaryCard(
             totalCount: services.length,
             activeCount: activeCount,
             inactiveCount: inactiveCount,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           for (var i = 0; i < services.length; i++) ...[
             _AdminServiceCard(
               service: services[i],
@@ -309,7 +301,7 @@ class _AdminServicesScreenState extends State<AdminServicesScreen> {
               onToggleStatus: (value) =>
                   _toggleServiceStatus(services[i], value),
             ),
-            if (i < services.length - 1) const SizedBox(height: 12),
+            if (i < services.length - 1) const SizedBox(height: 8),
           ],
         ],
       ),
@@ -330,39 +322,66 @@ class _AdminHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const LaundryTrackLogo(size: 34),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const LaundryTrackLogo(size: 46),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Kelola Layanan', style: textTheme.titleLarge),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Kelola daftar layanan, satuan, harga, dan status ketersediaan katalog Customer.',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ],
+                Text(
+                  'Kelola Layanan',
+                  style: textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Atur layanan, harga, dan status katalog.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.92),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: isBusy ? null : onAddService,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppTheme.primaryDarkColor,
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Tambah Layanan'),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: isBusy ? null : onAddService,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Tambah Layanan'),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          const LaundryCharacterIllustration(
+            pose: LaundryCharacterPose.helping,
+            size: 62,
+          ),
+        ],
       ),
     );
   }
@@ -383,7 +402,7 @@ class _AdminServiceSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(8),
         child: Row(
           children: [
             _SummaryStat(
@@ -391,13 +410,13 @@ class _AdminServiceSummaryCard extends StatelessWidget {
               value: '$totalCount',
               color: AppTheme.primaryDarkColor,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             _SummaryStat(
               label: 'Aktif',
               value: '$activeCount',
               color: AppTheme.successColor,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             _SummaryStat(
               label: 'Nonaktif',
               value: '$inactiveCount',
@@ -425,23 +444,32 @@ class _SummaryStat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
         decoration: BoxDecoration(
           color: AppTheme.scaffoldBackgroundColor,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: AppTheme.borderColor),
         ),
-        child: Column(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
               value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
+              style: AppTheme.tabular(
+                Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-            const SizedBox(height: 2),
-            Text(label, style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           ],
         ),
       ),
@@ -470,11 +498,22 @@ class _AdminServiceCard extends StatelessWidget {
     final hasDescription =
         service.description != null && service.description!.isNotEmpty;
     final isActive = service.isActive;
+    final reducedMotion = prefersReducedMotion(context);
 
-    return Card(
-      color: isActive ? AppTheme.surfaceColor : const Color(0xFFF8FAFC),
+    return AnimatedContainer(
+      duration: reducedMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      decoration: BoxDecoration(
+        color: isActive ? AppTheme.surfaceColor : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(
+          color: isActive ? AppTheme.borderColor : const Color(0xFFCBD5E1),
+        ),
+        boxShadow: isActive ? AppTheme.softShadow : const <BoxShadow>[],
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -494,8 +533,8 @@ class _AdminServiceCard extends StatelessWidget {
                         ),
                       ),
                       if (hasDescription) ...[
-                        const SizedBox(height: 4),
-                        Text(service.description!, style: textTheme.bodyMedium),
+                        const SizedBox(height: 2),
+                        Text(service.description!, style: textTheme.bodySmall),
                       ],
                     ],
                   ),
@@ -504,19 +543,21 @@ class _AdminServiceCard extends StatelessWidget {
                 _StatusBadge(isActive: isActive),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             Text(
               '${formatRupiah(service.price)} / ${service.unit}',
-              style: textTheme.titleMedium?.copyWith(
-                color: isActive
-                    ? AppTheme.primaryDarkColor
-                    : AppTheme.textSecondaryColor,
-                fontWeight: FontWeight.w700,
+              style: AppTheme.tabular(
+                textTheme.titleMedium?.copyWith(
+                  color: isActive
+                      ? AppTheme.primaryDarkColor
+                      : AppTheme.textSecondaryColor,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             const Divider(),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Row(
               children: [
                 OutlinedButton.icon(
@@ -541,13 +582,19 @@ class _AdminServiceCard extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
-                Text(
-                  isActive ? 'Aktif' : 'Nonaktif',
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: isActive
-                        ? AppTheme.successColor
-                        : AppTheme.textSecondaryColor,
+                AnimatedSwitcher(
+                  duration: reducedMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  child: Text(
+                    isActive ? 'Aktif' : 'Nonaktif',
+                    key: ValueKey<bool>(isActive),
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: isActive
+                          ? AppTheme.successColor
+                          : AppTheme.textSecondaryColor,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

@@ -7,7 +7,10 @@ import 'package:laundry_track/repositories/admin_report_repository.dart';
 import 'package:laundry_track/routes/app_router.dart';
 import 'package:laundry_track/theme/app_theme.dart';
 import 'package:laundry_track/widgets/empty_state_widget.dart';
+import 'package:laundry_track/widgets/laundry_brand_visuals.dart';
+import 'package:laundry_track/widgets/laundry_character_illustration.dart';
 import 'package:laundry_track/widgets/laundry_track_logo.dart';
+import 'package:laundry_track/widgets/laundry_ui_components.dart';
 import 'package:laundry_track/widgets/network_error_banner.dart';
 import 'package:laundry_track/widgets/order_status_badge.dart';
 import 'package:provider/provider.dart';
@@ -28,14 +31,31 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+class _AdminDashboardScreenState extends State<AdminDashboardScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entryController;
   AdminDashboardProvider? _provider;
   bool _ownsProvider = false;
   bool _hasRequestedInitialLoad = false;
 
   @override
+  void initState() {
+    super.initState();
+    _entryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 660),
+    );
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+
+    if (prefersReducedMotion(context)) {
+      _entryController.value = 1.0;
+    } else if (_entryController.status == AnimationStatus.dismissed) {
+      _entryController.forward();
+    }
 
     final resolved = _resolveProvider();
     if (!identical(_provider, resolved.provider)) {
@@ -84,6 +104,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   @override
   void dispose() {
+    _entryController.dispose();
     if (_ownsProvider) {
       _provider?.dispose();
     }
@@ -119,8 +140,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final provider = _provider!;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard Admin'),
+      appBar: LaundryAppBar(
+        title: 'Dashboard Admin',
+        subtitle: 'Rekapitulasi operasional & pembayaran',
         actions: [
           ListenableBuilder(
             listenable: provider,
@@ -160,12 +182,44 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     context: context,
                     provider: provider,
                     adminName: auth.profile?.fullName,
+                    adminEmail: auth.profile?.email,
                   );
                 },
               ),
             ),
           ],
         ),
+      ),
+      bottomNavigationBar: LaundryBottomNavigation(
+        currentIndex: 0,
+        items: [
+          LaundryNavItem(
+            label: 'Dashboard',
+            icon: Icons.dashboard_outlined,
+            activeIcon: Icons.dashboard_rounded,
+            onTap: () {},
+          ),
+          LaundryNavItem(
+            label: 'Pesanan',
+            icon: Icons.receipt_long_outlined,
+            activeIcon: Icons.receipt_long_rounded,
+            onTap: _openAdminOrders,
+          ),
+          LaundryNavItem(
+            label: 'Layanan',
+            icon: Icons.local_laundry_service_outlined,
+            activeIcon: Icons.local_laundry_service_rounded,
+            onTap: () => Navigator.of(
+              context,
+            ).pushNamed(AppRoutes.adminServices),
+          ),
+          LaundryNavItem(
+            label: 'Akun',
+            icon: Icons.group_outlined,
+            activeIcon: Icons.group_rounded,
+            onTap: () => Navigator.of(context).pushNamed(AppRoutes.adminUsers),
+          ),
+        ],
       ),
     );
   }
@@ -174,23 +228,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     required BuildContext context,
     required AdminDashboardProvider provider,
     required String? adminName,
+    required String? adminEmail,
   }) {
     final summary = provider.summary;
 
     if (provider.isLoadingDashboard && summary == null) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.8),
-            ),
-            SizedBox(height: 12),
-            Text('Memuat ringkasan dashboard...'),
-          ],
-        ),
+      return const LaundryLoadingSkeleton(
+        message: 'Memuat ringkasan dashboard...',
       );
     }
 
@@ -255,14 +299,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          _AdminWelcomeCard(
-            adminName: adminName,
-            totalOrders: summary?.totalOrders ?? 0,
-            onOpenOrders: _openAdminOrders,
-            onOpenServices: () =>
-                Navigator.of(context).pushNamed(AppRoutes.adminServices),
-            onOpenUsers: () =>
-                Navigator.of(context).pushNamed(AppRoutes.adminUsers),
+          StaggeredFadeSlide(
+            animation: _entryController,
+            interval: const Interval(0.0, 0.55),
+            child: _AdminWelcomeCard(
+              adminName: adminName,
+              adminEmail: adminEmail,
+              totalOrders: summary?.totalOrders ?? 0,
+              onOpenOrders: _openAdminOrders,
+              onOpenServices: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.adminServices),
+              onOpenUsers: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.adminUsers),
+            ),
           ),
           if (provider.hasDashboardError) ...[
             const SizedBox(height: 12),
@@ -282,11 +331,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onAction: _openAdminOrders,
             )
           else ...[
-            _PaymentSummarySection(summary: summary),
+            StaggeredFadeSlide(
+              animation: _entryController,
+              interval: const Interval(0.18, 0.72),
+              child: _PaymentSummarySection(summary: summary),
+            ),
             const SizedBox(height: 16),
-            _OrderStatusSummarySection(
-              summary: summary,
-              onOpenOrders: _openAdminOrders,
+            StaggeredFadeSlide(
+              animation: _entryController,
+              interval: const Interval(0.32, 0.92),
+              child: _OrderStatusSummarySection(
+                summary: summary,
+                onOpenOrders: _openAdminOrders,
+              ),
             ),
           ],
         ],
@@ -298,6 +355,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 class _AdminWelcomeCard extends StatelessWidget {
   const _AdminWelcomeCard({
     required this.adminName,
+    required this.adminEmail,
     required this.totalOrders,
     required this.onOpenOrders,
     required this.onOpenServices,
@@ -305,6 +363,7 @@ class _AdminWelcomeCard extends StatelessWidget {
   });
 
   final String? adminName;
+  final String? adminEmail;
   final int totalOrders;
   final VoidCallback onOpenOrders;
   final VoidCallback onOpenServices;
@@ -317,71 +376,140 @@ class _AdminWelcomeCard extends StatelessWidget {
         : 'Admin';
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const LaundryTrackLogo(size: 50),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const LaundryTrackLogo(size: 40),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Halo, $greetingName',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              fontWeight: FontWeight.w600,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Admin',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Panel Pemantauan Admin',
+                      style: textTheme.titleLarge?.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Total $totalOrders pesanan tercatat di sistem.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
+                    ),
+                    if (adminEmail != null && adminEmail!.isNotEmpty)
                       Text(
-                        'Halo, $greetingName',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.primaryDarkColor,
-                          fontWeight: FontWeight.w600,
+                        adminEmail!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.8),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text('Panel Pemantauan Admin', style: textTheme.titleLarge),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Total $totalOrders pesanan tercatat di sistem.',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-                const Chip(label: Text('Admin')),
-              ],
+              ),
+              const LaundryCharacterIllustration(
+                pose: LaundryCharacterPose.checkingOrder,
+                size: 80,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: onOpenOrders,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppTheme.primaryDarkColor,
             ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: onOpenOrders,
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('Pantau Semua Pesanan'),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onOpenServices,
-                    icon: const Icon(
-                      Icons.local_laundry_service_outlined,
-                      size: 18,
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: const Text('Pantau Semua Pesanan'),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onOpenServices,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.14),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.35),
                     ),
-                    label: const Text('Kelola Layanan'),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onOpenUsers,
-                    icon: const Icon(Icons.group_outlined, size: 18),
-                    label: const Text('Kelola Akun'),
+                  icon: const Icon(
+                    Icons.local_laundry_service_outlined,
+                    size: 18,
                   ),
+                  label: const Text('Kelola Layanan'),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onOpenUsers,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.14),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  icon: const Icon(Icons.group_outlined, size: 18),
+                  label: const Text('Kelola Akun'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -567,6 +695,7 @@ class _OrderStatusSummarySection extends StatelessWidget {
               _StatusCountRow(
                 status: OrderStatus.values[i],
                 count: summary.countForStatus(OrderStatus.values[i]),
+                totalOrders: summary.totalOrders,
               ),
               if (i < OrderStatus.values.length - 1) ...[
                 const SizedBox(height: 8),
@@ -591,53 +720,90 @@ class _StatusCountRow extends StatelessWidget {
   const _StatusCountRow({
     required this.status,
     required this.count,
+    required this.totalOrders,
   });
 
   final OrderStatus status;
   final int count;
+  final int totalOrders;
 
   @override
   Widget build(BuildContext context) {
     final visual = resolveOrderStatusVisual(status: status);
     final textTheme = Theme.of(context).textTheme;
+    final ratio = totalOrders > 0 ? (count / totalOrders).clamp(0.0, 1.0) : 0.0;
+    final reducedMotion = prefersReducedMotion(context);
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Icon(visual.icon, size: 18, color: visual.foregroundColor),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            status.value,
-            style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-          ),
+        Row(
+          children: [
+            Icon(visual.icon, size: 18, color: visual.foregroundColor),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                status.value,
+                style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              constraints: const BoxConstraints(minWidth: 38),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: count > 0
+                    ? visual.backgroundColor
+                    : AppTheme.scaffoldBackgroundColor,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: count > 0
+                      ? visual.foregroundColor.withValues(alpha: 0.25)
+                      : AppTheme.borderColor,
+                ),
+              ),
+              child: Text(
+                '$count',
+                textAlign: TextAlign.center,
+                style: AppTheme.tabular(
+                  TextStyle(
+                    color: count > 0
+                        ? visual.foregroundColor
+                        : AppTheme.textSecondaryColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        Container(
-          constraints: const BoxConstraints(minWidth: 38),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: count > 0
-                ? visual.backgroundColor
-                : AppTheme.scaffoldBackgroundColor,
+        if (count > 0) ...[
+          const SizedBox(height: 6),
+          ClipRRect(
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: count > 0
-                  ? visual.foregroundColor.withValues(alpha: 0.25)
-                  : AppTheme.borderColor,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                begin: reducedMotion ? ratio : 0.0,
+                end: ratio,
+              ),
+              duration: reducedMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 480),
+              curve: Curves.easeOutCubic,
+              builder: (context, animatedRatio, _) {
+                return LinearProgressIndicator(
+                  value: animatedRatio,
+                  minHeight: 5,
+                  backgroundColor: AppTheme.lightBlueColor,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    visual.foregroundColor,
+                  ),
+                );
+              },
             ),
           ),
-          child: Text(
-            '$count',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: count > 0
-                  ? visual.foregroundColor
-                  : AppTheme.textSecondaryColor,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
+        ],
       ],
     );
   }
