@@ -116,7 +116,8 @@ Pengguna belum login (`anon`) tidak memiliki akses (`SELECT/INSERT/UPDATE/DELETE
 
 ## 8. Konfigurasi Supabase dan Pembuatan Akun Petugas
 
-- Kredensial koneksi hanya menggunakan `SUPABASE_URL` dan `SUPABASE_ANON_KEY` (publishable key) melalui `--dart-define` saat `flutter run` atau `flutter build`. **`service_role key` dilarang keras** ada di kode maupun aset Flutter.
+- Kredensial koneksi hanya menggunakan `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` (atau `SUPABASE_ANON_KEY`) yang dibaca terlebih dahulu dari `--dart-define` jika tersedia, lalu dari berkas `.env` di root proyek melalui aset Flutter (`rootBundle`). **`service_role key` dilarang keras** ada di kode maupun aset Flutter.
+- Berkas `.env` diabaikan oleh `.gitignore` sehingga tidak ikut ter-commit ke GitHub. Repository menyediakan `.env.example` sebagai template kosong agar setiap anggota kelompok dapat menyalinnya menjadi `.env` setelah melakukan `git clone`.
 - Pembuatan akun **Petugas Laundry** oleh Admin (US02-AC1) dilakukan melalui Supabase Edge Function `admin-create-user` yang memverifikasi JWT pemanggil ber-role `admin` aktif, lalu memanggil Admin Auth API menggunakan `SUPABASE_SERVICE_ROLE_KEY` di lingkungan server Supabase.
 
 ---
@@ -138,11 +139,19 @@ Pengguna belum login (`anon`) tidak memiliki akses (`SELECT/INSERT/UPDATE/DELETE
 
 ## 10. Panduan Menjalankan, Menguji, dan Build Aplikasi
 
-1. **Konfigurasi:** Siapkan proyek Supabase, jalankan migration `supabase/migrations/001_init.sql`, dan deploy Edge Function `admin-create-user` (untuk pembuatan akun Petugas). Siapkan nilai `SUPABASE_URL` dan `SUPABASE_ANON_KEY`.
+1. **Konfigurasi:** Siapkan proyek Supabase, jalankan migration `supabase/migrations/001_init.sql`, dan deploy Edge Function `admin-create-user` (untuk pembuatan akun Petugas). Setelah `git clone`, salin `.env.example` menjadi `.env` di root proyek lalu isi `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` (atau `SUPABASE_ANON_KEY`):
+   ```bash
+   cp .env.example .env
+   ```
+   *(Di Windows PowerShell dapat menggunakan `Copy-Item .env.example .env`. Karena `.env` terdaftar sebagai aset di `pubspec.yaml`, pastikan berkas `.env` sudah dibuat sebelum menjalankan `flutter run` atau `flutter build`.)*
 2. **Menjalankan Aplikasi:**
    ```bash
    flutter pub get
-   flutter run --dart-define=SUPABASE_URL=https://<project-ref>.supabase.co --dart-define=SUPABASE_ANON_KEY=<anon-key>
+   flutter run
+   ```
+   Untuk override nilai `.env` saat build/run, `--dart-define` tetap didukung:
+   ```bash
+   flutter run --dart-define=SUPABASE_URL=https://<project-ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable-key>
    ```
 3. **Menjalankan Pengujian & Analisis:**
    ```bash
@@ -151,5 +160,6 @@ Pengguna belum login (`anon`) tidak memiliki akses (`SELECT/INSERT/UPDATE/DELETE
    ```
 4. **Build APK Android:**
    ```bash
-   flutter build apk --release --dart-define=SUPABASE_URL=https://<project-ref>.supabase.co --dart-define=SUPABASE_ANON_KEY=<anon-key>
+   flutter build apk --release
    ```
+   Atau dengan parameter eksplisit `--dart-define` apabila ingin menimpa nilai pada `.env`.

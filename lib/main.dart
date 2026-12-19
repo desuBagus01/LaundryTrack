@@ -34,6 +34,7 @@ Future<void> main() async {
   String? initializationError;
 
   try {
+    await SupabaseConfig.load();
     SupabaseConfig.validate();
     await Supabase.initialize(
       url: SupabaseConfig.supabaseUrl,

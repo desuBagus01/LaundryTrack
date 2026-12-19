@@ -643,16 +643,26 @@ void main() {
           provider.services.firstWhere((s) => s.id == '1').isActive,
           isFalse,
         );
+        expect(
+          find.text('Layanan "Cuci Kering" berhasil dinonaktifkan.'),
+          findsOneWidget,
+        );
+
+        // Tunggu SnackBar selesai tampil agar tidak menutupi tombol Ubah di kartu terbawah.
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
 
         // Edit layanan Cuci Kering (ubah harga dan deskripsi)
         await tester.ensureVisible(find.text('Ubah').at(1));
         await tester.tap(find.text('Ubah').at(1));
         await tester.pumpAndSettle();
 
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'Harga (Rp) *'),
-          '9500',
+        final editPriceField = find.widgetWithText(
+          TextFormField,
+          'Harga (Rp) *',
         );
+        await tester.ensureVisible(editPriceField);
+        await tester.enterText(editPriceField, '9500');
         await tester.ensureVisible(find.text('Simpan'));
         await tester.tap(find.text('Simpan'));
         await tester.pumpAndSettle();
@@ -675,10 +685,12 @@ void main() {
         expect(find.text('Harga wajib diisi.'), findsOneWidget);
 
         // Validasi harga <= 0
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'Harga (Rp) *'),
-          '0',
+        final createPriceField = find.widgetWithText(
+          TextFormField,
+          'Harga (Rp) *',
         );
+        await tester.ensureVisible(createPriceField);
+        await tester.enterText(createPriceField, '0');
         await tester.ensureVisible(find.text('Tambah'));
         await tester.tap(find.text('Tambah'));
         await tester.pump();
@@ -688,14 +700,14 @@ void main() {
         );
 
         // Isi form valid lalu simpan
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'Nama Layanan *'),
-          'Cuci Express',
+        final createNameField = find.widgetWithText(
+          TextFormField,
+          'Nama Layanan *',
         );
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'Harga (Rp) *'),
-          '15000',
-        );
+        await tester.ensureVisible(createNameField);
+        await tester.enterText(createNameField, 'Cuci Express');
+        await tester.ensureVisible(createPriceField);
+        await tester.enterText(createPriceField, '15000');
         await tester.ensureVisible(find.text('Tambah'));
         await tester.tap(find.text('Tambah'));
         await tester.pumpAndSettle();
